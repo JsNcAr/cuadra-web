@@ -104,7 +104,8 @@ arrows move with the map (WR-61; the prototype hides the arrows while moving).
 | 4 | `#fb821b` | `#fd8d59` |
 | 5, highest | `#e22d48` | `#d72e26` |
 
-- Fill opacity is 0.68, and 0.27 at the homes level. No opacity control.
+- Fill opacity is 0.68, and 0.27 at the homes level. No opacity control. The fill
+  sits under the streets, so streets and names stay readable.
 - As blended over streets and blocks, every pair of steps passes a colour
   difference check, with normal vision and simulated colour blindness.
 - Fewer than 10 homes: grey hatching. From 10 to 29: the figure carries "≈".
@@ -179,8 +180,6 @@ Every loading state ends in content or a message (NWR-14).
 
 | Point | To settle in |
 |---|---|
-| Base map with street names (WR-55); the prototype has unnamed blocks | Architecture |
-| The map file has no portal links, so links need the API (FR-51) | Architecture |
-| Firefox performance, untested | Architecture |
+| Colours re-checked over the street base map | First map screen |
 | Phone layout | A prototype before building it |
 | Typeface and visual identity | Before building |

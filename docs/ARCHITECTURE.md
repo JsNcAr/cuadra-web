@@ -1,0 +1,157 @@
+# Architecture: website
+
+Status: accepted, 2026-12-29. Implements [REQUIREMENTS.md](REQUIREMENTS.md)
+and [UX.md](UX.md). Decisions and their reasons are in [adr/](adr/).
+
+## Shape
+
+A static single-page app. There is no server code in this repository: Caddy
+serves the built files, the release files and the base map, and passes `/api` to
+the API.
+
+```
+ cuadra-api release ──► /files/…      ┐
+ cuadra-api server  ──► /api/v1/…     ├──► browser
+ base map (PMTiles) ──► /basemap/…    │      ├─ app (React)
+ built app          ──► /             ┘      ├─ worker: filters and figures
+                                             └─ MapLibre: draws the map
+```
+
+Everything is on one site, so there is no CORS and the security policy can allow
+only its own origin.
+
+## Stack
+
+| Need | Choice |
+|---|---|
+| Language | TypeScript 6, strict |
+| App and build | React 19, Vite 8 |
+| Routes | React Router 8 |
+| Requests | TanStack Query |
+| Map | MapLibre GL JS 6, `pmtiles`, `@protomaps/basemaps` |
+| Styling | Plain CSS from design tokens |
+| Tests | Vitest, Testing Library, Playwright |
+| Quality | ESLint, Prettier, the type checker, in CI |
+
+TypeScript stays below 6.1 until `typescript-eslint` supports 7.
+
+A new runtime dependency needs a decision record.
+
+## Layout
+
+```
+src/
+  app/       routes, providers, settings
+  map/       MapLibre setup, base style, layers, labels, cards
+  data/      release files, API client, worker
+  features/  filters, list, detail, barrio, information pages
+  ui/        shared components
+  i18n/      es and en dictionaries
+  styles/    tokens and global CSS
+scripts/     tokens, base map extract, page titles for links
+deploy/      Caddy template
+public/      fonts for map labels, stations
+```
+
+Only `map/` imports MapLibre, and only `data/` knows the shape of release files
+and API responses.
+
+## Data
+
+| What | From | When | Size, compressed |
+|---|---|---|---|
+| Current release name | `/files/latest.json` (API FR-53) | On open | under 1 KB |
+| Zone outlines | release GeoJSON (API FR-28) | On open | about 190 KB for barrios |
+| Map file, rent or sale | release (API FR-51) | On open | at most 1.5 MB |
+| Advert links | release (API FR-52) | When a home is first opened | not measured |
+| Home details, history, market | API | When opened | |
+
+Release files never change under their name, so they are cached for good.
+`latest.json` is always revalidated.
+
+**Worker.** It holds the map file as typed arrays. Each filter change returns
+counts and medians per zone and the matching homes. The page only draws.
+
+**State.** The address holds filters, order, map position, language and the open
+zone or home. React state holds the rest. There is no state library.
+
+**API types** are generated from the API's `openapi.json`.
+
+## The map
+
+- The base map is one PMTiles file for Bogotá, extracted from the Protomaps daily
+  build. It is 19 MB on the server; a first view fetched about 135 KB of it and
+  80 KB of label fonts.
+- **Area colours are drawn under the streets**, so streets stay readable and the
+  colours keep their strength.
+- Zones, outlines and homes are MapLibre layers. Home groups use its clustering.
+- Localidad labels, cards and arrows are HTML and SVG over the map, updated on
+  every movement.
+- Without WebGL the site shows the list and the table, and says why.
+
+## Settings and security
+
+- `config.json`, read on open, holds the API, files and base map addresses
+  (NWR-11). The default is the same site, so one build runs anywhere.
+- `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:
+  blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri
+  'none'`. MapLibre ran under it in Chrome and Firefox.
+- No cookies, statistics or third-party requests.
+
+## Performance
+
+Budgets, checked in CI where possible:
+
+| What | Budget |
+|---|---|
+| JavaScript and CSS on first load, compressed | 600 KB |
+| Of that, not MapLibre | 200 KB |
+| Map file | 1.5 MB |
+| Frame rate while moving | 30 a second or more (NWR-16) |
+
+The bar and panels show first; the map and data load after.
+
+### Measured before deciding
+
+A throwaway test on 2026-12-29: 1,000 real barrios, 19 localidades and 40,000
+invented homes, on the maintainer's laptop with Intel graphics, served locally.
+
+| | Chrome 1280 | Chrome 1920 | Firefox 1280 | Firefox 1920 |
+|---|---|---|---|---|
+| Frames a second while moving | 59 to 60 | 58 to 60 | 48 to 56 | 34 to 41 |
+| 95% of frames within | 17 ms | 17 ms | 34 ms | 51 ms |
+| Map and data ready | 1.0 s | 0.9 s | 1.5 s | 1.0 s |
+| Filter change to redrawn | 200 to 290 ms | 200 to 370 ms | 260 to 300 ms | 300 to 350 ms |
+
+- After a drag the map was complete within 35 ms. After a wheel zoom it took 230
+  to 320 ms from the last wheel step, which includes the zoom animation.
+- MapLibre is about 420 KB of JavaScript, compressed.
+- The test had no React, label rules or real cards, so the real site will be
+  somewhat heavier.
+- Firefox at 1920 is the case to watch: some frames are slower than 30 a second.
+
+## Delivery
+
+- CI: type check, lint, unit tests, build, size budget, end-to-end tests.
+- Build output carries precompressed `.br` and `.zst` files, as in Bastardpedia.
+- A small script writes the title and description of each barrio page, so shared
+  links show them (NWR-12).
+- The base map is refreshed by running its script; it is not kept in git.
+
+## Needed from cuadra-api
+
+| Requirement | Change |
+|---|---|
+| FR-51 | The map file (already listed) |
+| FR-52 | A file of advert links per release |
+| FR-53 | `latest.json` naming the current release |
+| Deployment | The Caddy template also serves the website on the same site |
+
+## Open points
+
+| Point | When |
+|---|---|
+| Colours re-checked over the street base map (WR-54) | With the first map screen |
+| Label and card rules on MapLibre | With the first map screen |
+| Stations: take them from IDECA or the base map | With the homes level |
+| Speed on a phone, and Safari | Before release |
