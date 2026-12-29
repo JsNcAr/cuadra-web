@@ -2,11 +2,38 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import react from '@vitejs/plugin-react';
+import sirv from 'sirv';
 import { defineConfig } from 'vitest/config';
-import type { Plugin } from 'vite';
+import type { Connect, Plugin } from 'vite';
 
 /** The policy the server sends (deploy/csp.txt), so preview and tests run under it. */
 const csp = readFileSync(new URL('./deploy/csp.txt', import.meta.url), 'utf8').trim();
+
+/**
+ * In development and preview, serve the release files and the base map from
+ * folders on this machine, as the web server does.
+ */
+function localData(): Plugin {
+  const folders = {
+    '/files': process.env.CUADRA_FILES_DIR ?? '../cuadra-api/data/releases',
+    '/basemap': process.env.CUADRA_BASEMAP_DIR ?? 'data/basemap',
+  };
+  const mount = (server: { middlewares: Connect.Server }) => {
+    for (const [path, folder] of Object.entries(folders)) {
+      const serve = sirv(folder, {
+        dev: true,
+        onNoMatch: (_, response) => {
+          response.statusCode = 404;
+          response.end();
+        },
+      });
+      server.middlewares.use(path, (request, response) => {
+        serve(request, response);
+      });
+    }
+  };
+  return { name: 'local-data', configureServer: mount, configurePreviewServer: mount };
+}
 
 /** Compressed copies beside each text file, so the server never compresses on request. */
 function precompress(): Plugin {
@@ -34,7 +61,19 @@ function precompress(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), precompress()],
+  plugins: [react(), localData(), precompress()],
+  build: {
+    // The map library is one large file by nature; scripts/check-size.mjs holds the budget.
+    chunkSizeWarningLimit: 1100,
+    rolldownOptions: {
+      output: {
+        // A name of its own, so the size check can tell the map library apart.
+        codeSplitting: {
+          groups: [{ name: 'maplibre', test: /node_modules\/(maplibre-gl|@maplibre|pmtiles)\// }],
+        },
+      },
+    },
+  },
   // Ports of its own: another project's offline app on a default port would take over.
   server: { port: 5310 },
   preview: { port: 4310, headers: { 'Content-Security-Policy': csp } },

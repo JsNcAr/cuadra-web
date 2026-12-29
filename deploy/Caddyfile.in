@@ -8,6 +8,13 @@ ${CUADRA_WEB_SITE} {
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
 
+	# The base map is replaced by running scripts/basemap.sh, so it revalidates.
+	handle_path /basemap/* {
+		root * ${CUADRA_BASEMAP_DIR}
+		header Cache-Control "no-cache"
+		file_server
+	}
+${FILES}
 	# Built files are named after their content. A missing one is a 404 without a
 	# cache header, never the app's page.
 	handle /assets/* {
@@ -16,6 +23,12 @@ ${CUADRA_WEB_SITE} {
 		file_server {
 			precompressed br zstd gzip
 		}
+	}
+
+	# A range of letters the fonts lack is a 404, never the app's page.
+	handle /fonts/* {
+		header Cache-Control "public, max-age=86400"
+		file_server
 	}
 
 	# Everything else revalidates; any other path is a route of the app.

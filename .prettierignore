@@ -5,3 +5,4 @@ test-results
 playwright-report
 docs
 src/styles/tokens.css
+e2e/fixtures

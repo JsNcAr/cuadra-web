@@ -50,7 +50,7 @@ src/
   styles/    tokens and global CSS
 scripts/     tokens, base map extract, page titles for links
 deploy/      Caddy template
-public/      fonts for map labels, stations
+public/      settings file, fonts for map labels, stations
 ```
 
 Only `map/` imports MapLibre, and only `data/` knows the shape of release files
@@ -155,7 +155,6 @@ invented homes, on the maintainer's laptop with Intel graphics, served locally.
 
 | Point | When |
 |---|---|
-| Colours re-checked over the street base map (WR-54) | With the first map screen |
 | Label and card rules on MapLibre | With the first map screen |
 | Stations: take them from IDECA or the base map | With the homes level |
 | Speed on a phone, and Safari | Before release |

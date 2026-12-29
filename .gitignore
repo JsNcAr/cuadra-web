@@ -9,3 +9,5 @@ playwright-report/
 src/styles/tokens.css
 .env
 .env.*
+# the base map is extracted by scripts/basemap.sh
+/data/

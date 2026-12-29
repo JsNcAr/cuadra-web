@@ -8,6 +8,14 @@ prices of homes in Bogotá, on a map. Under construction: see the
 
 Node 24 (`nvm use`).
 
+The map needs two things that are not in git:
+
+- **A release** from `cuadra-api`, in `../cuadra-api/data/releases` (or
+  `CUADRA_FILES_DIR`), with the `latest.json` that the API's import writes.
+- **The base map**: `scripts/basemap.sh YYYYMMDD` cuts Bogotá out of a
+  [Protomaps build](https://maps.protomaps.com/builds/) into `data/basemap/`
+  (or `CUADRA_BASEMAP_DIR`). It needs Docker.
+
 ```sh
 npm ci
 npm run dev        # http://localhost:5310
