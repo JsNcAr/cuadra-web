@@ -116,19 +116,23 @@ The bar and panels show first; the map and data load after.
 A throwaway test on 2026-12-29: 1,000 real barrios, 19 localidades and 40,000
 invented homes, on the maintainer's laptop with Intel graphics, served locally.
 
-| | Chrome 1280 | Chrome 1920 | Firefox 1280 | Firefox 1920 |
+| In a real browser window | Chrome 1280 | Chrome 1920 | Firefox 1280 | Firefox 1920 |
 |---|---|---|---|---|
-| Frames a second while moving | 59 to 60 | 58 to 60 | 48 to 56 | 34 to 41 |
-| 95% of frames within | 17 ms | 17 ms | 34 ms | 51 ms |
-| Map and data ready | 1.0 s | 0.9 s | 1.5 s | 1.0 s |
-| Filter change to redrawn | 200 to 290 ms | 200 to 370 ms | 260 to 300 ms | 300 to 350 ms |
+| Frames a second while moving | 60 | 58 to 60 | 58 to 60 | 56 to 60 |
+| 95% of frames within | 17 ms | 17 ms | 17 ms | 17 to 33 ms |
+| Map and data ready | 1.3 s | 0.9 s | 1.1 s | 1.0 s |
+| Filter change to redrawn | 180 to 290 ms | 170 to 280 ms | 270 to 320 ms | 250 to 310 ms |
 
-- After a drag the map was complete within 35 ms. After a wheel zoom it took 230
-  to 320 ms from the last wheel step, which includes the zoom animation.
+- After a drag the map was complete within 25 ms. After a wheel zoom it took 230
+  to 270 ms from the last wheel step, which includes the zoom animation.
 - MapLibre is about 420 KB of JavaScript, compressed.
 - The test had no React, label rules or real cards, so the real site will be
   somewhat heavier.
-- Firefox at 1920 is the case to watch: some frames are slower than 30 a second.
+- **Measure in a real window.** Headless Firefox reported 34 to 41 frames a
+  second at 1920 for the same page.
+- A base map with fewer layers was no faster, so the full one stays.
+- Labels in HTML over the map cost frames in the headless run, so their updates
+  during movement should stay light.
 
 ## Delivery
 
