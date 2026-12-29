@@ -62,8 +62,8 @@ and API responses.
 |---|---|---|---|
 | Current release name | `/files/latest.json` (API FR-53) | On open | under 1 KB |
 | Zone outlines | release GeoJSON (API FR-28) | On open | about 190 KB for barrios |
-| Map file, rent or sale | release (API FR-51) | On open | at most 1.5 MB |
-| Advert links | release (API FR-52) | When a home is first opened | not measured |
+| Map file, rent or sale | release ([format](https://github.com/JsNcAr/cuadra-api/blob/main/docs/MAP_FILE.md)) | On open | 217 KB rent, 632 KB sale |
+| Identifiers and links | release (API FR-52), in files of 5,000 rows | When a home is opened | about 160 KB each |
 | Home details, history, market | API | When opened | |
 
 Release files never change under their name, so they are cached for good.
