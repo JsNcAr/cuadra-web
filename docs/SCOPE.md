@@ -1,6 +1,6 @@
 # Scope: website
 
-Status: accepted, 2026-12-29.
+Status: accepted, 2026-12-29. Updated the same day: the map is the centre.
 
 ## Problem
 
@@ -28,17 +28,24 @@ homes cost along the way.
 
 ## In the first version
 
-- Rent and sale, with a clear switch that opens on rent.
-- A listing search: monthly cost including admin fee, area, rooms, stratum,
-  barrio and distance to TransMilenio. Filters stay in the page address, so a
-  search can be bookmarked or shared.
-- A listing page with its details, price history and a link to each advert of
-  the same home.
-- A price map by barrio and localidad, and a page for each barrio.
+- **A map of Bogotá as the home page**, filling the screen, with filters beside
+  it. Rent and sale, with a clear switch that opens on rent.
+- Zoomed out, localidades and then barrios are coloured by median price, or by
+  how many homes fit once a budget is set. Each shows how many homes match.
+  Close up, each home appears with its price.
+- Filters: monthly cost including admin fee, area, rooms, stratum, barrio and
+  distance to TransMilenio. The map and counts react at once, and filters stay
+  in the page address.
+- A list of the homes in view, and for each home a panel with its details, price
+  history and a link to each advert.
+- A page for each barrio.
 - A short "how it works" page that links to the code.
 - Methodology, data licence, downloads and removal requests.
 - Spanish by default, with English.
 - Designed for desktop first, and usable on a phone.
+
+Areas are coloured and homes drawn as points. There is no blurred heat map,
+which would show where adverts are dense, or prices where there are none.
 
 ## Not in the first version
 
@@ -57,10 +64,11 @@ rental yield and trends.
 |---|---|
 | Data is released monthly | Some adverts will be gone; every page shows the data's date |
 | Photos and contacts are never published | Details and a link to the portal instead |
-| Figures need 30 properties | Many barrios are blank on the map; the page says why |
+| Figures need 10 properties, and are approximate below 30 | Some barrios are blank or marked ≈ on the map; the page says why |
 | History began 2026-12-27 | Trends stay empty for some months |
 | Matching and flags are only partly checked | Figures and grouped adverts can be wrong, and the site says so |
-| The API allows 60 requests a minute | Pages that need no search read release files |
+| The API allows 60 requests a minute | The map filters a release file in the browser |
+| That file is downloaded before filtering | A slower first load, mostly on phones |
 
 ## Done means
 
