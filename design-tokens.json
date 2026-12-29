@@ -1,0 +1,15 @@
+{
+  "color": {
+    "ink": "#17222d",
+    "muted": "#5b6875",
+    "line": "#dce1e6",
+    "surface": "#ffffff",
+    "canvas": "#f4f5f2",
+    "accent": "#1f5f8b",
+    "on-accent": "#ffffff"
+  },
+  "space": { "1": "4px", "2": "8px", "3": "12px", "4": "16px", "6": "24px" },
+  "radius": { "1": "6px" },
+  "size": { "bar": "50px", "text": "14px", "title": "18px", "target": "36px" },
+  "font": { "body": "system-ui, sans-serif" }
+}

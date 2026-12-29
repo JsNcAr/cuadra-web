@@ -1,0 +1,16 @@
+#!/bin/sh
+# Build the site and serve it with Caddy (in Docker) on http://localhost:4310,
+# with the same headers as on a server.
+set -eu
+cd "$(dirname "$0")/.."
+port="${1:-4310}"
+npm run --silent build
+config="$(mktemp)"
+trap 'rm -f "$config"' EXIT
+{
+  printf '{\n\tadmin off\n\tauto_https off\n}\n'
+  CUADRA_WEB_SITE=":$port" CUADRA_WEB_DIR=/srv node scripts/render-deploy.mjs
+} >"$config"
+chmod 644 "$config"
+docker run --rm --init -p "127.0.0.1:$port:$port" \
+  -v "$PWD/dist:/srv:ro,z" -v "$config:/etc/caddy/Caddyfile:ro,z" caddy:2

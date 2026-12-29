@@ -1,0 +1,29 @@
+# The website. Rendered by scripts/render-deploy.mjs.
+${CUADRA_WEB_SITE} {
+	root * ${CUADRA_WEB_DIR}
+
+	header {
+		Content-Security-Policy "${CSP}"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Built files are named after their content. A missing one is a 404 without a
+	# cache header, never the app's page.
+	handle /assets/* {
+		@built file
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br zstd gzip
+		}
+	}
+
+	# Everything else revalidates; any other path is a route of the app.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server {
+			precompressed br zstd gzip
+		}
+	}
+}

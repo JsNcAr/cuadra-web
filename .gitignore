@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.ds-receipts/
+*.tsbuildinfo
+# built from design-tokens.json
+src/styles/tokens.css
+.env
+.env.*
