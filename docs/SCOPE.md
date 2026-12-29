@@ -1,6 +1,6 @@
 # Scope: website
 
-Status: draft, 2026-12-29, for review.
+Status: accepted, 2026-12-29.
 
 ## Problem
 
@@ -62,7 +62,7 @@ rental yield and trends.
 | Matching and flags are only partly checked | Figures and grouped adverts can be wrong, and the site says so |
 | The API allows 60 requests a minute | Pages that need no search read release files |
 
-## Done means (proposed)
+## Done means
 
 - Someone can go from "I want to rent for this budget" to a portal advert.
 - Every `Must` requirement in `REQUIREMENTS.md` passes its check.
