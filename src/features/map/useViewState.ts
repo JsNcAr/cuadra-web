@@ -84,6 +84,14 @@ export function useViewState() {
       if (operation === 'rent') next.delete('op');
       put(next);
     },
+    /**
+     * Adds the identifier of the home opened by its row, unless it was closed or
+     * another opened while the identifier was loading.
+     */
+    resolve: (id: string, row: number | null) => {
+      const now = written.current;
+      if (now.get('fila') === String(row) && !now.has('casa')) put(withName('casa', id));
+    },
     order,
     setOrder: (value: Order) => {
       put(withName('orden', value === 'price' ? null : value));

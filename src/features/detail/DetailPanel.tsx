@@ -1,5 +1,5 @@
 /** The open home beside the map, or over its lower part on a phone. */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import type { Operation } from '../../data/figures';
 import { useMessages } from '../../i18n/messages';
 import { HomeDetail } from './HomeDetail';
@@ -23,22 +23,37 @@ export function DetailPanel(props: Props) {
   const home = useHome(selection, operation);
   const heading = useRef<HTMLHeadingElement>(null);
 
+  // Where the reader was, to go back there on closing.
+  const opener = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at !== document.body && at !== heading.current) {
+      opener.current = at;
+    }
     heading.current?.focus();
   }, [selection.row, selection.id]);
 
   const { onClose } = props;
+  const close = useCallback(() => {
+    // The list may have moved on since; the map is then the nearest place.
+    const back = opener.current?.isConnected
+      ? opener.current
+      : document.querySelector<HTMLElement>('.maplibregl-canvas');
+    onClose();
+    back?.focus();
+  }, [onClose]);
   useEffect(() => {
-    const close = (event: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       // Full screen and the search box have their own use for Escape.
       const busy = !!document.fullscreenElement || event.target instanceof HTMLInputElement;
-      if (event.key === 'Escape' && !busy) onClose();
+      if (event.key === 'Escape' && !busy) close();
     };
-    window.addEventListener('keydown', close);
+    window.addEventListener('keydown', escape);
     return () => {
-      window.removeEventListener('keydown', close);
+      window.removeEventListener('keydown', escape);
     };
-  }, [onClose]);
+  }, [close]);
 
   const { id } = home;
   useEffect(() => {
@@ -57,7 +72,7 @@ export function DetailPanel(props: Props) {
         <h2 id="detail-title" ref={heading} tabIndex={-1}>
           {text.title}
         </h2>
-        <button type="button" className="button" onClick={props.onClose}>
+        <button type="button" className="button" onClick={close}>
           {text.close}
         </button>
       </div>

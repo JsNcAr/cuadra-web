@@ -1,12 +1,16 @@
-# The website. Rendered by scripts/render-deploy.mjs.
+# The whole public site: pages, API, release files and base map. Rendered by
+# scripts/render-deploy.mjs. With it, do not also import cuadra-api's site file
+# for the same host name.
 ${CUADRA_WEB_SITE} {
 	root * ${CUADRA_WEB_DIR}
 
 	header {
-		Content-Security-Policy "${CSP}"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 	}
+	# Not on the API: its documentation page loads its viewer from elsewhere.
+	@pages not path /api/*
+	header @pages Content-Security-Policy "${CSP}"
 
 	# The base map is replaced by running scripts/basemap.sh, so it revalidates.
 	handle_path /basemap/* {
@@ -14,7 +18,7 @@ ${CUADRA_WEB_SITE} {
 		header Cache-Control "no-cache"
 		file_server
 	}
-${FILES}
+${FILES}${API}
 	# Built files are named after their content. A missing one is a 404 without a
 	# cache header, never the app's page.
 	handle /assets/* {

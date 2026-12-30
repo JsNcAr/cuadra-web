@@ -17,9 +17,10 @@ export function Layout({ language }: { language: Language }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    // An advert's page has no fixed title.
-    const page = PAGES[inLanguage(pathname, 'es')];
-    document.title = page?.[language].title ?? `${text.detail.title} · Cuadra`;
+    // Only the fixed pages have a title of their own.
+    const path = inLanguage(pathname, 'es');
+    const other = path.startsWith('/aviso/') ? text.detail.title : text.notFound.heading;
+    document.title = PAGES[path]?.[language].title ?? `${other} · Cuadra`;
   }, [language, text, pathname]);
 
   return (

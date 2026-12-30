@@ -52,6 +52,7 @@ export function MapPage() {
     setPosition,
     selected,
     select,
+    resolve,
   } = useViewState();
   const [view, setView] = useState<ViewLevel>('localidad');
   const [bounds, setBounds] = useState<Bounds | null>(null);
@@ -375,7 +376,7 @@ export function MapPage() {
           selection={selected}
           operation={operation}
           onResolved={(id) => {
-            select({ id, row: selected.row });
+            resolve(id, selected.row);
           }}
           onLocated={setMarker}
           onClose={() => {

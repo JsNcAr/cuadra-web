@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSettings } from '../../app/settingsContext';
 import { getReleases, type ReleaseFile } from '../../data/api';
 import { count, LOCALE } from '../../i18n/format';
-import { useLanguage } from '../../i18n/messages';
+import { useLanguage, useMessages } from '../../i18n/messages';
 import { data } from './data';
 import { Prose, Sections } from './Text';
 
@@ -14,6 +14,7 @@ export function Component() {
   const { apiUrl, contact } = useSettings();
   const language = useLanguage();
   const text = data[language];
+  const messages = useMessages();
   const releases = useQuery({
     queryKey: ['releases', apiUrl],
     queryFn: ({ signal }) => getReleases(apiUrl, signal),
@@ -58,8 +59,24 @@ export function Component() {
     <Prose title={text.title}>
       <section>
         <h2>{text.downloads}</h2>
+        {releases.isPending && (
+          <p role="status" className="pending">
+            {messages.loading}
+          </p>
+        )}
         {releases.isError ? (
-          <p role="alert">{text.unavailable}</p>
+          <p role="alert">
+            {text.unavailable}{' '}
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                void releases.refetch();
+              }}
+            >
+              {messages.retry}
+            </button>
+          </p>
         ) : (
           release && (
             <>

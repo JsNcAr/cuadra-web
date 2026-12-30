@@ -58,7 +58,16 @@ export function HomeDetail({ home, operation, onBarrio }: Props) {
   return (
     <div className="home">
       {listing && !listing.is_active && <p className="warning">{text.gone}</p>}
-      {problem && <p role="alert">{problem}</p>}
+      {problem && (
+        <p role="alert">
+          {problem}{' '}
+          {problem !== text.gone && (
+            <button type="button" className="button" onClick={home.retry}>
+              {messages.retry}
+            </button>
+          )}
+        </p>
+      )}
       {home.loading && <p role="status">{text.loading}</p>}
 
       {price !== null && (

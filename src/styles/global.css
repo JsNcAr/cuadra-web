@@ -827,6 +827,11 @@ thead button:focus-visible,
   color: var(--color-accent);
 }
 
+/* Room for the list to come, so the text under it does not jump. */
+.prose .pending {
+  min-height: 80vh;
+}
+
 .prose summary {
   margin: var(--space-3) 0;
   cursor: pointer;
@@ -850,9 +855,25 @@ thead button:focus-visible,
 /* A phone: the map, with the panel as a sheet of three heights under it. */
 @media (max-width: 800px) {
   .bar {
+    position: relative;
     flex-wrap: wrap;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
+  }
+
+  /* Narrower, to keep one row; and the list of pages hangs from the bar, so it
+     is on screen wherever its button lands. */
+  .bar .button {
+    padding-inline: var(--space-2);
+  }
+
+  .bar .menu {
+    position: static;
+  }
+
+  .bar .menu nav {
+    top: 100%;
+    right: var(--space-2);
   }
 
   .bar-slot {

@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router';
+import { Failed } from './Failed';
 import { Layout } from './Layout';
 import { ListingPage } from '../features/detail/ListingPage';
 import { TablePage } from '../features/table/TablePage';
@@ -16,7 +17,10 @@ const pages: RouteObject[] = [
   { path: '*', element: <NotFound /> },
 ];
 
+// Inside the layout, so the bar stays when a page fails.
+const children: RouteObject[] = [{ errorElement: <Failed />, children: pages }];
+
 export const routes: RouteObject[] = [
-  { path: '/', element: <Layout language="es" />, children: pages },
-  { path: '/en', element: <Layout language="en" />, children: pages },
+  { path: '/', element: <Layout language="es" />, children },
+  { path: '/en', element: <Layout language="en" />, children },
 ];

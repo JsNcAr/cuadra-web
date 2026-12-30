@@ -1,0 +1,5 @@
+
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy 127.0.0.1:${CUADRA_API_PORT}
+	}

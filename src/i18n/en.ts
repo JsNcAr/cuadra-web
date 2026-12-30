@@ -202,4 +202,5 @@ export const en: Messages = {
   loading: 'Loading…',
   settingsFailed: 'We could not load the site.',
   retry: 'Try again',
+  pageFailed: 'We could not open this page.',
 };

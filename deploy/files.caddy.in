@@ -1,0 +1,20 @@
+
+	# Release files, as cuadra-api's own site file serves them.
+	handle_path /files/* {
+		root * ${CUADRA_FILES_DIR}
+		# Unfinished uploads start with a dot.
+		@hidden path */.*
+		respond @hidden 404
+		header Access-Control-Allow-Origin "*"
+		# Release files never change under their name; latest.json does. A file
+		# that is not there gets neither, so no browser remembers a miss.
+		@release {
+			file
+			not path /latest.json
+		}
+		header @release Cache-Control "public, max-age=31536000, immutable"
+		header /latest.json Cache-Control "no-cache"
+		file_server {
+			precompressed gzip
+		}
+	}

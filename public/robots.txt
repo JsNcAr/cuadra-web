@@ -1,0 +1,3 @@
+# The data is published for anyone to read (LICENSE-DATA of cuadra-api).
+User-agent: *
+Allow: /

@@ -4,7 +4,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useSettings } from '../../app/settingsContext';
-import { getListing, getMarket, type ListingDetail } from '../../data/api';
+import { ApiError, getListing, getMarket, type ListingDetail } from '../../data/api';
 import { askHome, askLocate } from '../../data/client';
 import type { Operation } from '../../data/figures';
 import { loadCurrent, loadLinks } from '../../data/release';
@@ -17,6 +17,10 @@ export interface Selection {
 
 const price = (listing: ListingDetail, operation: Operation) =>
   operation === 'rent' ? listing.rent_price_cop : listing.sale_price_cop;
+
+/** Once more, unless the API gave a clear answer such as "gone" or "too many". */
+const retry = (failures: number, error: Error) =>
+  failures < 1 && !(error instanceof ApiError && error.status < 500);
 
 export function useHome(selection: Selection, operation: Operation) {
   const { apiUrl, filesUrl } = useSettings();
@@ -50,7 +54,7 @@ export function useHome(selection: Selection, operation: Operation) {
     queryKey: ['listing', apiUrl, id],
     queryFn: ({ signal }) => getListing(apiUrl, id ?? '', signal),
     enabled: !!id,
-    retry: 1,
+    retry,
   });
 
   // Opened by its identifier alone: find its rows, for the home's other adverts.
@@ -82,7 +86,7 @@ export function useHome(selection: Selection, operation: Operation) {
     queryKey: ['market', apiUrl, data?.barrio_code, operation],
     queryFn: ({ signal }) => getMarket(apiUrl, data?.barrio_code ?? '', operation, signal),
     enabled: !!data?.barrio_code,
-    retry: 1,
+    retry,
   });
 
   return {
@@ -98,6 +102,10 @@ export function useHome(selection: Selection, operation: Operation) {
     /** The figures to compare with: of its stratum, or of all when it states none. */
     usual: market.data?.find((f) => f.stratum === (data?.stratum ?? 0)) ?? null,
     error: listing.error ?? (local.isError && !id ? local.error : null),
+    retry: () => {
+      if (local.isError) void local.refetch();
+      void listing.refetch();
+    },
     loading: listing.isFetching || (!!id && !data && !listing.isError),
   };
 }

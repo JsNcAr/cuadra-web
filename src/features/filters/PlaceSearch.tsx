@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { isPortalLink } from '../../data/api';
+import { ApiError, isPortalLink } from '../../data/api';
 import type { Place } from '../../data/query';
 import { useMessages } from '../../i18n/messages';
 import { placeLabel, plain } from './places';
@@ -16,7 +16,7 @@ interface Props {
 export function PlaceSearch({ places, chosen, onChoose, onLink }: Props) {
   const messages = useMessages();
   const text = messages.filters;
-  const [problem, setProblem] = useState<'notFound' | 'unavailable' | null>(null);
+  const [problem, setProblem] = useState<'notFound' | 'unavailable' | 'busy' | null>(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const list = useId();
@@ -39,8 +39,8 @@ export function PlaceSearch({ places, chosen, onChoose, onLink }: Props) {
     try {
       if (await onLink(link ?? '')) setQuery('');
       else setProblem('notFound');
-    } catch {
-      setProblem('unavailable');
+    } catch (error) {
+      setProblem(error instanceof ApiError && error.status === 429 ? 'busy' : 'unavailable');
     }
   };
 

@@ -61,7 +61,20 @@ export function HomeList({
           ))}
         </select>
       </label>
-      {homes.isError && <p role="alert">{text.failed}</p>}
+      {homes.isError && (
+        <p role="alert">
+          {text.failed}{' '}
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              void homes.refetch();
+            }}
+          >
+            {messages.retry}
+          </button>
+        </p>
+      )}
       {!homes.data && !homes.isError && <p role="status">{text.loading}</p>}
       {homes.data && <p>{total ? text.inView(count(total, language)) : text.none}</p>}
       <ul

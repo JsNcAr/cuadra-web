@@ -12,3 +12,6 @@ src/styles/tokens.css
 # the base map is extracted by scripts/basemap.sh
 /data/
 !.env.example
+# one server's deployment
+deploy/deploy.env
+deploy/build/

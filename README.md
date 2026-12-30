@@ -32,8 +32,7 @@ uv run --env-file .env python -m cuadra.api import data/releases
 uv run --env-file .env uvicorn --factory cuadra.api.main:create_app
 ```
 
-`npm run serve` does not pass `/api` on yet, so details do not load there; the
-portal links still do.
+`npm run serve` passes `/api` on too. Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Settings
 

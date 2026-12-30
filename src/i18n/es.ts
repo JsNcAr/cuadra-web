@@ -209,4 +209,5 @@ export const es = {
   loading: 'Cargando…',
   settingsFailed: 'No pudimos cargar el sitio.',
   retry: 'Reintentar',
+  pageFailed: 'No pudimos abrir esta página.',
 };
