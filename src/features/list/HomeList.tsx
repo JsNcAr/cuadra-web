@@ -17,10 +17,20 @@ interface Props {
   order: Order;
   onOrder: (order: Order) => void;
   places: Place[];
+  onOpen: (row: number) => void;
 }
 
 /** The matching homes in the view (WR-09), one row each (WR-11). */
-export function HomeList({ file, operation, filters, bounds, order, onOrder, places }: Props) {
+export function HomeList({
+  file,
+  operation,
+  filters,
+  bounds,
+  order,
+  onOrder,
+  places,
+  onOpen,
+}: Props) {
   const messages = useMessages();
   const text = messages.list;
   const language = useLanguage();
@@ -65,22 +75,29 @@ export function HomeList({ file, operation, filters, bounds, order, onOrder, pla
       >
         {rows.map((home) => (
           <li key={home.id}>
-            <strong>
-              {fullMoney(home.cost, language)}
-              {operation === 'rent' && messages.map.perMonth}
-            </strong>
-            <span>
-              {[
-                `${Math.round(home.area)} m²`,
-                home.bedrooms !== null && text.bedrooms(home.bedrooms),
-                home.stratum !== null && text.stratum(home.stratum),
-                home.barrio && names.get(home.barrio),
-                !home.statesFee && text.noFee,
-                home.adverts > 1 && text.adverts(home.adverts),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                onOpen(home.row);
+              }}
+            >
+              <strong>
+                {fullMoney(home.cost, language)}
+                {operation === 'rent' && messages.map.perMonth}
+              </strong>
+              <span>
+                {[
+                  `${Math.round(home.area)} m²`,
+                  home.bedrooms !== null && text.bedrooms(home.bedrooms),
+                  home.stratum !== null && text.stratum(home.stratum),
+                  home.barrio && names.get(home.barrio),
+                  !home.statesFee && text.noFee,
+                  home.adverts > 1 && text.adverts(home.adverts),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </button>
           </li>
         ))}
         {rows.length < total && (

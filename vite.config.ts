@@ -60,6 +60,9 @@ function precompress(): Plugin {
   };
 }
 
+/** The API under the same address as the site, as the web server passes it on. */
+const proxy = { '/api': process.env.CUADRA_API_PROXY ?? 'http://127.0.0.1:8000' };
+
 export default defineConfig({
   plugins: [react(), localData(), precompress()],
   build: {
@@ -75,8 +78,8 @@ export default defineConfig({
     },
   },
   // Ports of its own: another project's offline app on a default port would take over.
-  server: { port: 5310 },
-  preview: { port: 4310, headers: { 'Content-Security-Policy': csp } },
+  server: { port: 5310, proxy },
+  preview: { port: 4310, proxy, headers: { 'Content-Security-Policy': csp } },
   test: {
     globals: true,
     environment: 'jsdom',

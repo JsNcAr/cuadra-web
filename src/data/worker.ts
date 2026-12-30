@@ -1,5 +1,5 @@
 /** Holds one map file and answers questions about it, off the main thread. */
-import { prepare, summarise, listHomes, homePoints, type Dataset } from './query';
+import { prepare, summarise, listHomes, homePoints, homeAt, locate, type Dataset } from './query';
 import type { MapFile } from './figures';
 import type { Request, Response as Reply } from './client';
 
@@ -21,6 +21,10 @@ async function answer(request: Request): Promise<unknown> {
       return listHomes(found, request.filters, request.bounds, request.order, request.limit);
     case 'points':
       return homePoints(found, request.filters);
+    case 'home':
+      return homeAt(found, request.row);
+    case 'locate':
+      return locate(found, request.wanted);
     case 'places':
       return { places: found.places, amenities: found.amenities };
   }

@@ -164,6 +164,12 @@ newest, price per m², area. It loads more as you scroll. Zone figures are in
   against the barrio's usual range for its stratum, warnings, price history,
   location, and one "Ver anuncio en ..." button per advert.
 
+The panel stands right of the map; on a phone it covers the lower three
+quarters. A pin marks the home. `/aviso/{id}` shows the same on a page, with a
+link back to the map for the location. Pasting a portal link in the search box
+offers to open that advert. With the map narrow, the legend shows every third
+price.
+
 ## States
 
 | State | What the person sees |

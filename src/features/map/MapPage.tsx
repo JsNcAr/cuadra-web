@@ -1,19 +1,21 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useOutletContext } from 'react-router';
+import { Link, useOutletContext } from 'react-router';
 import { useSettings } from '../../app/settingsContext';
+import { findByLink } from '../../data/api';
 import { countLimits, limits, stepOf, type Level } from '../../data/figures';
 import { activeFilters, NO_FILTERS } from '../../data/filters';
 import { zoneName } from '../../data/names';
 import type { Bounds } from '../../data/query';
 import { count, LOCALE, shortMoney } from '../../i18n/format';
-import { useLanguage, useMessages } from '../../i18n/messages';
+import { inLanguage, useLanguage, useMessages } from '../../i18n/messages';
 import { SCALES } from '../../map/colors';
 import type { ViewLevel } from '../../map/levels';
 import { placeLabel } from '../filters/places';
 import { PlaceSearch } from '../filters/PlaceSearch';
 import { FilterPanel } from '../filters/FilterPanel';
 import { HomeList } from '../list/HomeList';
+import { DetailPanel } from '../detail/DetailPanel';
 import { Choice } from './Choice';
 import { captions, describe } from './describe';
 import { Legend } from './Legend';
@@ -32,13 +34,25 @@ interface Area {
 }
 
 export function MapPage() {
-  const { basemapUrl } = useSettings();
+  const { apiUrl, basemapUrl } = useSettings();
   const bar = useOutletContext<HTMLElement | null>();
   const messages = useMessages();
   const text = messages.map;
   const language = useLanguage();
-  const { operation, metric, scale, set, filters, filter, order, setOrder, position, setPosition } =
-    useViewState();
+  const {
+    operation,
+    metric,
+    scale,
+    set,
+    filters,
+    filter,
+    order,
+    setOrder,
+    position,
+    setPosition,
+    selected,
+    select,
+  } = useViewState();
   const [view, setView] = useState<ViewLevel>('localidad');
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [focus, setFocus] = useState<{ places: string[] } | null>(null);
@@ -48,6 +62,7 @@ export function MapPage() {
   const [size, setSize] = useState<Size>('closed');
   const [baseFailed, setBaseFailed] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
+  const [marker, setMarker] = useState<{ longitude: number; latitude: number } | null>(null);
 
   const { file, release, zones, base, summary, places, failed, retry } = useData(
     operation,
@@ -57,7 +72,8 @@ export function MapPage() {
   const points = usePoints(file, filters, view === 'homes');
   const homes = useMemo(
     () =>
-      (points.data ?? []).map(({ longitude, latitude, cost, perM2 }) => ({
+      (points.data ?? []).map(({ row, longitude, latitude, cost, perM2 }) => ({
+        row,
         longitude,
         latitude,
         label: shortMoney(metric === 'perM2' ? perM2 : cost, language),
@@ -112,6 +128,16 @@ export function MapPage() {
     setFocus({ places: chosen });
   };
 
+  // A pasted link opens its advert, whichever operation it is for (WR-14).
+  const follow = async (link: string) => {
+    const found = await findByLink(apiUrl, link);
+    if (!found) return false;
+    const other = operation === 'rent' ? 'sale' : 'rent';
+    const has = operation === 'rent' ? found.rent_price_cop : found.sale_price_cop;
+    select({ id: found.listing_id }, has === null ? other : operation);
+    return true;
+  };
+
   const nameOf = (area: Area) => {
     const found = zones?.[area.level].features.find((f) => f.properties.code === area.code);
     return found ? zoneName(area.level, area.code, found.properties.name) : null;
@@ -144,6 +170,7 @@ export function MapPage() {
           <PlaceSearch
             places={places?.places ?? []}
             chosen={filters.places}
+            onLink={follow}
             onChoose={(id) => {
               choose([...filters.places, id]);
             }}
@@ -212,6 +239,9 @@ export function MapPage() {
             order={order}
             onOrder={setOrder}
             places={places?.places ?? []}
+            onOpen={(row) => {
+              select({ row });
+            }}
           />
         ) : (
           <FilterPanel
@@ -237,6 +267,14 @@ export function MapPage() {
               content={content}
               texts={mapTexts}
               homes={homes}
+              marker={selected ? marker : null}
+              opened={(row) => {
+                select({ row });
+              }}
+              crowded={() => {
+                setTab('list');
+                setSize((now) => (now === 'closed' ? 'half' : now));
+              }}
               start={position}
               focus={focus}
               view={setView}
@@ -331,6 +369,31 @@ export function MapPage() {
           />
         )}
       </div>
+
+      {selected && (
+        <DetailPanel
+          selection={selected}
+          operation={operation}
+          onResolved={(id) => {
+            select({ id, row: selected.row });
+          }}
+          onLocated={setMarker}
+          onClose={() => {
+            select(null);
+          }}
+          onBarrio={(code) => {
+            select(null);
+            choose([code]);
+          }}
+          page={(id) => (
+            <Link
+              to={`${inLanguage('/aviso', language)}/${id}${operation === 'sale' ? '?op=venta' : ''}`}
+            >
+              {messages.detail.page}
+            </Link>
+          )}
+        />
+      )}
     </>
   );
 }

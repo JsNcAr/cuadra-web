@@ -5,6 +5,8 @@
 import type * as maplibregl from 'maplibre-gl';
 
 export interface Home {
+  /** Its row in the map file. */
+  row: number;
   longitude: number;
   latitude: number;
   label: string;
@@ -21,6 +23,12 @@ export interface HomeTexts {
   homes: string;
   /** For the number itself. */
   locale: string;
+}
+
+export interface HomeEvents {
+  opened: (row: number) => void;
+  /** A group of homes at one address, which zooming cannot part. */
+  crowded: () => void;
 }
 
 /** As far in as the map goes; homes still together here share their address. */
@@ -60,10 +68,12 @@ const point = (coordinates: [number, number], properties: object): GeoJSON.Featu
 
 export class HomeLayers {
   private readonly map: maplibregl.Map;
+  private readonly events: HomeEvents;
   private names = '';
 
-  constructor(map: maplibregl.Map, from: number, texts: HomeTexts) {
+  constructor(map: maplibregl.Map, from: number, texts: HomeTexts, events: HomeEvents) {
     this.map = map;
+    this.events = events;
     map.addImage('home', ...pill('#ffffff', INK));
     map.addImage('group', ...pill(INK, '#ffffff'));
     map.addSource('names', { type: 'geojson', data: collection([]) });
@@ -131,18 +141,26 @@ export class HomeLayers {
     map.on('click', 'group', (event) => {
       void this.open(event);
     });
-    map.on('mouseenter', 'group', () => {
-      map.getCanvas().style.cursor = 'pointer';
+    map.on('click', 'home', (event) => {
+      const found = event.features?.[0];
+      if (found) this.events.opened(Number(found.properties.row));
     });
-    map.on('mouseleave', 'group', () => {
-      map.getCanvas().style.cursor = '';
-    });
+    for (const layer of ['home', 'group']) {
+      map.on('mouseenter', layer, () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', layer, () => {
+        map.getCanvas().style.cursor = '';
+      });
+    }
   }
 
   show(homes: Home[]): void {
     this.set(
       'homes',
-      homes.map(({ longitude, latitude, label }) => point([longitude, latitude], { label })),
+      homes.map(({ row, longitude, latitude, label }) =>
+        point([longitude, latitude], { row, label }),
+      ),
     );
   }
 
@@ -165,12 +183,13 @@ export class HomeLayers {
     void this.map.getSource<maplibregl.GeoJSONSource>(source)?.setData(collection(features));
   }
 
-  /** Zooms in until the group comes apart. */
+  /** Zooms in until the group comes apart, if it ever does. */
   private async open(event: maplibregl.MapLayerMouseEvent): Promise<void> {
     const found = event.features?.[0];
     if (!found) return;
     const source = this.map.getSource<maplibregl.GeoJSONSource>('homes');
     const zoom = await source?.getClusterExpansionZoom(Number(found.properties.cluster_id));
+    if (zoom === undefined || zoom > MAX_ZOOM) this.events.crowded();
     this.map.easeTo({ center: event.lngLat, zoom: Math.min(zoom ?? MAX_ZOOM, MAX_ZOOM) });
   }
 }

@@ -4,7 +4,14 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import type { Zones } from '../data/release';
 import type { Language } from '../i18n/messages';
-import { HomeLayers, MAX_ZOOM, type GreyName, type Home, type HomeTexts } from './homes';
+import {
+  HomeLayers,
+  MAX_ZOOM,
+  type GreyName,
+  type Home,
+  type HomeEvents,
+  type HomeTexts,
+} from './homes';
 import { FILL_OPACITY, HOMES_OPACITY } from './colors';
 import { CENTRES } from './labels/centres';
 import { mercator, Shape, type Box } from './labels/geometry';
@@ -65,7 +72,7 @@ export interface Position {
   longitude: number;
 }
 
-export interface PriceMapEvents {
+export interface PriceMapEvents extends HomeEvents {
   view: (level: ViewLevel) => void;
   /** After a move: what is in view, and the position, or null for the whole city. */
   moved: (bounds: [number, number, number, number], position: Position | null) => void;
@@ -104,6 +111,8 @@ export class PriceMap {
 
   private readonly homeTexts: HomeTexts;
   private homeLayers: HomeLayers | null = null;
+
+  private marker: maplibregl.Marker | null = null;
 
   private seen = '';
   private at: Position | null = null;
@@ -200,6 +209,26 @@ export class PriceMap {
   async showHomes(homes: Home[]): Promise<void> {
     await this.loaded;
     this.homeLayers?.show(homes);
+  }
+
+  /** Marks the open home, and goes to it if it is not in close view. */
+  async mark(at: { longitude: number; latitude: number } | null): Promise<void> {
+    await this.loaded;
+    this.marker?.remove();
+    this.marker = null;
+    if (!at) return;
+    // An element of our own: the library's carries inline styles.
+    const element = document.createElement('div');
+    element.className = 'marker';
+    const center: [number, number] = [at.longitude, at.latitude];
+    // Above the spot, so that the price there can still be read.
+    this.marker = new maplibregl.Marker({ element, anchor: 'bottom', offset: [0, -12] })
+      .setLngLat(center)
+      .addTo(this.map);
+    const close = this.cityZoom + HOMES_FROM + 1;
+    if (this.map.getZoom() < close || !this.map.getBounds().contains(center)) {
+      this.map.easeTo({ center, zoom: Math.max(this.map.getZoom(), close) });
+    }
   }
 
   remove(): void {
@@ -445,7 +474,7 @@ export class PriceMap {
       filter: ['==', ['get', 'code'], ''],
       paint: { 'line-color': '#17222d', 'line-width': 3.5 },
     });
-    this.homeLayers = new HomeLayers(map, this.cityZoom + HOMES_FROM, this.homeTexts);
+    this.homeLayers = new HomeLayers(map, this.cityZoom + HOMES_FROM, this.homeTexts, this.events);
     this.events.view(this.level());
   }
 

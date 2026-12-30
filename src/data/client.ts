@@ -1,11 +1,13 @@
 /** Asks the worker of a map file. One worker per file, kept while the page is open. */
 import type { Filters } from './filters';
-import type { Bounds, HomePoint, HomeRow, Order, Place, Summary } from './query';
+import type { Bounds, Facts, HomePoint, HomeRow, Order, Place, Summary, Wanted } from './query';
 
 export type Request = { url: string } & (
   | { kind: 'summary'; filters: Filters }
   | { kind: 'list'; filters: Filters; bounds: Bounds; order: Order; limit: number }
   | { kind: 'points'; filters: Filters }
+  | { kind: 'home'; row: number }
+  | { kind: 'locate'; wanted: Wanted }
   | { kind: 'places' }
 );
 export type Response = { id: number } & ({ result: unknown } | { error: string });
@@ -64,6 +66,12 @@ export const askList = (
 
 export const askPoints = (url: string, filters: Filters) =>
   ask({ url, kind: 'points', filters }) as Promise<HomePoint[]>;
+
+export const askHome = (url: string, row: number) =>
+  ask({ url, kind: 'home', row }) as Promise<{ rows: number[]; facts: Facts | null }>;
+
+export const askLocate = (url: string, wanted: Wanted) =>
+  ask({ url, kind: 'locate', wanted }) as Promise<number[]>;
 
 export const askPlaces = (url: string) =>
   ask({ url, kind: 'places' }) as Promise<{ places: Place[]; amenities: string[] }>;

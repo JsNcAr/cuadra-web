@@ -1,5 +1,6 @@
 /** The release files the site reads, served as they are (cuadra-api, docs/MAP_FILE.md). */
 import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
+import type { Operation } from './figures';
 
 export type Zones = FeatureCollection<Polygon | MultiPolygon, { code: string; name: string }>;
 
@@ -57,4 +58,41 @@ export async function loadZones(
   // Sumapaz is rural and far south of the city.
   localidad.features = localidad.features.filter((f) => f.properties.code !== '20');
   return { localidad, barrio };
+}
+
+export interface Advert {
+  row: number;
+  id: string;
+  url: string | null;
+}
+
+/** As cuadra-api writes them (webfiles.py). */
+interface Links {
+  first_row: number;
+  id: string[];
+  url: (string | null)[];
+}
+const LINKS_PER_FILE = 5000;
+
+/** The identifier and portal link of rows of a map file, without the API. */
+export async function loadLinks(
+  files: string,
+  release: string,
+  operation: Operation,
+  rows: number[],
+  signal?: AbortSignal,
+): Promise<Advert[]> {
+  const parts = new Map(
+    await Promise.all(
+      [...new Set(rows.map((row) => Math.floor(row / LINKS_PER_FILE)))].map(async (part) => {
+        const url = `${files}/${release}/links_${operation}_${part}.json`;
+        return [part, await json<Links>(url, signal)] as const;
+      }),
+    ),
+  );
+  return rows.flatMap((row) => {
+    const links = parts.get(Math.floor(row / LINKS_PER_FILE));
+    const id = links?.id[row - links.first_row];
+    return links && id ? { row, id, url: links.url[row - links.first_row] ?? null } : [];
+  });
 }

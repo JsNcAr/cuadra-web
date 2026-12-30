@@ -9,6 +9,8 @@ import { median, type Figures, type Level, type MapFile, type ZoneFigures } from
 import { activeFilters, NO_FILTERS, type Filters } from './filters';
 
 interface Advert {
+  /** Its row in the map file. */
+  row: number;
   /** Adverts of one home share it. */
   home: number;
   price: number;
@@ -43,6 +45,9 @@ export interface Place {
 export interface Dataset {
   operation: MapFile['operation'];
   adverts: Advert[];
+  /** By row, flagged adverts included: the group and whether it is active. */
+  group: number[];
+  active: number[];
   amenities: string[];
   places: Place[];
 }
@@ -73,6 +78,7 @@ export function prepare(file: MapFile): Dataset {
     const fee = file.operation === 'rent' ? (c.admin_fee[i] ?? null) : null;
     const group = c.group[i] ?? 0;
     adverts.push({
+      row: i,
       home: group > 0 ? group : -1 - i,
       price,
       cost: price + (fee ?? 0),
@@ -109,14 +115,22 @@ export function prepare(file: MapFile): Dataset {
       within: localidadName(file.localidades[within.get(i) ?? -1]),
     })),
   ];
-  return { operation: file.operation, adverts, amenities: file.amenities ?? [], places };
+  return {
+    operation: file.operation,
+    adverts,
+    group: c.group,
+    active: c.active,
+    amenities: file.amenities ?? [],
+    places,
+  };
 }
+
+// Bits past the 32nd do not fit the bitwise operators.
+const hasBit = (bits: number, i: number) => i >= 0 && Math.floor(bits / 2 ** i) % 2 === 1;
 
 function matcher(data: Dataset, f: Filters): (advert: Advert) => boolean {
   const wanted = f.amenities.map((name) => data.amenities.indexOf(name));
   const places = new Set(f.places);
-  // Bits past the 32nd do not fit the bitwise operators.
-  const has = (bits: number, i: number) => i >= 0 && Math.floor(bits / 2 ** i) % 2 === 1;
   const atLeast = (value: number | null, least: number) =>
     !least || (value !== null && value >= least);
   return (a) =>
@@ -129,7 +143,7 @@ function matcher(data: Dataset, f: Filters): (advert: Advert) => boolean {
     atLeast(a.parking, f.parking) &&
     (!f.stratum.length || (a.stratum !== null && f.stratum.includes(a.stratum))) &&
     (!f.station || (a.station !== null && a.station <= f.station)) &&
-    wanted.every((i) => has(a.amenities, i)) &&
+    wanted.every((i) => hasBit(a.amenities, i)) &&
     (!places.size ||
       (a.barrio !== null && places.has(a.barrio)) ||
       (a.localidad !== null && places.has(`l${a.localidad}`)));
@@ -232,6 +246,8 @@ export type Order = (typeof ORDERS)[number];
 
 export interface HomeRow {
   id: number;
+  /** Of the advert that speaks for the home. */
+  row: number;
   cost: number;
   statesFee: boolean;
   area: number;
@@ -255,6 +271,7 @@ function chosen(data: Dataset, filters: Filters) {
 }
 
 export interface HomePoint {
+  row: number;
   longitude: number;
   latitude: number;
   cost: number;
@@ -267,6 +284,7 @@ export function homePoints(data: Dataset, filters: Filters): HomePoint[] {
     first.longitude === null || first.latitude === null
       ? []
       : {
+          row: first.row,
           longitude: first.longitude,
           latitude: first.latitude,
           cost: first.cost,
@@ -297,6 +315,7 @@ export function listHomes(
     rows.push({
       key,
       id,
+      row: first.row,
       cost: first.cost,
       statesFee: first.statesFee,
       area: first.area,
@@ -309,4 +328,66 @@ export function listHomes(
   rows.sort((a, b) => a.key - b.key || a.id - b.id);
   const shown = rows.slice(0, limit).map((row): HomeRow => row);
   return { rows: shown, total: rows.length };
+}
+
+/** What the map file says of one advert, for while the API has not answered. */
+export interface Facts {
+  price: number;
+  area: number;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  parking: number | null;
+  stratum: number | null;
+  barrio: string | null;
+  amenities: string[];
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** The rows of the home an advert belongs to, its own first. */
+export function homeAt(data: Dataset, row: number): { rows: number[]; facts: Facts | null } {
+  const group = data.group[row] ?? 0;
+  const others =
+    group > 0
+      ? data.group.flatMap((g, i) => (g === group && i !== row && data.active[i] ? i : []))
+      : [];
+  const advert = data.adverts.find((a) => a.row === row);
+  const facts = advert && {
+    price: advert.price,
+    area: advert.area,
+    bedrooms: advert.bedrooms,
+    bathrooms: advert.bathrooms,
+    parking: advert.parking,
+    stratum: advert.stratum,
+    barrio: advert.barrio,
+    amenities: data.amenities.filter((_, i) => hasBit(advert.amenities, i)),
+    latitude: advert.latitude,
+    longitude: advert.longitude,
+  };
+  return {
+    rows: group >= 0 && row < data.group.length ? [row, ...others] : [],
+    facts: facts ?? null,
+  };
+}
+
+export interface Wanted {
+  price: number;
+  area: number;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+/** Rows that could be the advert the API described; the link files say which is. */
+export function locate(data: Dataset, wanted: Wanted): number[] {
+  const near = (a: number | null, b: number | null) =>
+    a === null || b === null ? a === b : Math.abs(a - b) < 2e-4;
+  return data.adverts
+    .filter(
+      (a) =>
+        a.price === wanted.price &&
+        Math.abs(a.area - wanted.area) < 0.5 &&
+        near(a.latitude, wanted.latitude) &&
+        near(a.longitude, wanted.longitude),
+    )
+    .map((a) => a.row);
 }

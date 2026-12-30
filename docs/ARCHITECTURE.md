@@ -78,7 +78,15 @@ draws.
 **State.** The address holds filters, order, map position, language and the open
 zone or home. React state holds the rest. There is no state library.
 
-**API types** are generated from the API's `openapi.json`.
+**API types** are the fields the site reads, written by hand in `data/api.ts`
+from the API's `openapi.json`: the generator does not yet work with
+TypeScript 6.
+
+**A home** comes from two places. Its portal links and other adverts come from
+the release (map and link files), so they work with the API stopped; the address,
+history, distances, warnings and the barrio's figures come from the API. The
+address holds the advert's identifier and its row, which is checked against the
+link files and found again if a new release moved it.
 
 ## The map
 

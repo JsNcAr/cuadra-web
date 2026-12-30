@@ -18,7 +18,8 @@
     "step": "58px",
     "sidebar": "300px",
     "search": "340px",
-    "attribution": "290px"
+    "attribution": "290px",
+    "detail": "340px"
   },
   "font": { "body": "system-ui, sans-serif" }
 }

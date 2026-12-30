@@ -24,6 +24,17 @@ npm run e2e        # browser tests on the last build
 npm run serve      # build, then serve with Caddy (needs Docker) on :4310
 ```
 
+The home panel's details come from the API. In development and preview, `/api`
+goes to `http://127.0.0.1:8000` (`CUADRA_API_PROXY`); start it in `cuadra-api`:
+
+```sh
+uv run --env-file .env python -m cuadra.api import data/releases
+uv run --env-file .env uvicorn --factory cuadra.api.main:create_app
+```
+
+`npm run serve` does not pass `/api` on yet, so details do not load there; the
+portal links still do.
+
 ## Settings
 
 `config.json`, beside the built files, holds where the API, the release files

@@ -1,6 +1,6 @@
 import type { MapFile } from './figures';
 import { NO_FILTERS, readFilters, writeFilters, type Filters } from './filters';
-import { homePoints, listHomes, prepare, summarise, type Order } from './query';
+import { homeAt, homePoints, listHomes, locate, prepare, summarise, type Order } from './query';
 
 /**
  * Six adverts. One and two are of the same home; four is inactive; five is
@@ -96,7 +96,21 @@ it('lists only what is in the view, and no more than asked', () => {
 it('places each matching home once, at its cheapest advert', () => {
   const points = homePoints(data, NO_FILTERS);
   expect(points.map((p) => p.cost)).toEqual([1000, 2200, 4000]);
-  expect(points[0]).toEqual({ longitude: -74.1, latitude: 4.6, cost: 1000, perM2: 23 });
+  expect(points[0]).toEqual({ row: 0, longitude: -74.1, latitude: 4.6, cost: 1000, perM2: 23 });
+});
+
+it('finds the other adverts of a home, its own first', () => {
+  expect(homeAt(data, 1).rows).toEqual([1, 0]);
+  expect(homeAt(data, 2).rows).toEqual([2]);
+  expect(homeAt(data, 99).rows).toEqual([]);
+  expect(homeAt(data, 2).facts?.amenities).toEqual(['pets_allowed']);
+});
+
+it('finds the rows an advert from the API could be', () => {
+  const wanted = { price: 2000, area: 60, latitude: 4.61, longitude: -74.1 };
+  expect(locate(data, wanted)).toEqual([2]);
+  expect(locate(data, { ...wanted, price: 2001 })).toEqual([]);
+  expect(locate(data, { ...wanted, latitude: null })).toEqual([]);
 });
 
 it('gives each area the homes that match, adding up to the count', () => {

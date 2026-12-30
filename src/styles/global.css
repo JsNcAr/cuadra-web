@@ -81,6 +81,7 @@ button:focus-visible {
 
 /* The map page: the panel beside the map; panels of the map float over it. */
 .work {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -92,6 +93,7 @@ button:focus-visible {
 }
 
 .stage {
+  container-type: inline-size;
   position: relative;
   flex: 1;
   min-width: 0;
@@ -586,6 +588,142 @@ summary {
   cursor: default;
 }
 
+/* The open home. */
+.detail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--size-detail);
+  min-height: 0;
+  border-left: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* Focused by script when a home opens, which needs no ring. */
+.detail-bar h2 {
+  margin: 0;
+  outline: none;
+}
+
+.detail-body {
+  min-height: 0;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.home .price {
+  display: flex;
+  flex-direction: column;
+}
+
+.home .advert {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.home dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+}
+
+.home dt {
+  color: var(--color-muted);
+}
+
+.home dd {
+  margin: 0;
+}
+
+.home h2 {
+  font-size: var(--size-text);
+  margin: var(--space-4) 0 var(--space-1);
+}
+
+.home ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.warning {
+  padding: var(--space-1) var(--space-3);
+  border-left: 4px solid var(--color-accent);
+  background: var(--color-canvas);
+}
+
+.list li button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list li button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.suggestion {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  left: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.suggestion p {
+  margin: 0;
+}
+
+/* The open home on the map. */
+.marker {
+  width: var(--space-6);
+  height: var(--space-6);
+  pointer-events: none;
+}
+
+/* A drop, its point down. Turned apart from the element, which the map moves. */
+.marker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 6px solid var(--color-accent);
+  border-radius: 50% 50% 0;
+  rotate: 45deg;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* A narrow map, as with a home open: fewer prices, and above the attribution. */
+@container (max-width: 800px) {
+  .scale li:not(:nth-child(3n + 2)) .limit {
+    visibility: hidden;
+  }
+
+  .legend {
+    bottom: calc(var(--space-6) + var(--space-3));
+    max-width: calc(100% - var(--size-bar) - 2 * var(--space-4));
+  }
+}
+
 /* A phone: the map, with the panel as a sheet of three heights under it. */
 @media (max-width: 800px) {
   .bar {
@@ -661,6 +799,19 @@ summary {
     right: calc(var(--size-bar) + var(--space-2));
     bottom: calc(var(--space-6) + var(--space-3));
     max-width: calc(100% - var(--size-bar) - 2 * var(--space-4));
+  }
+
+  /* The open home covers the lower part, sheet included. */
+  .detail {
+    position: absolute;
+    z-index: 4;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    height: 75%;
+    border: 0;
+    border-top: 2px solid var(--color-ink);
   }
 
   /* With the sheet open the map is short: keep only what reads it. */

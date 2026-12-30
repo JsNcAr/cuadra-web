@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import { readFilters, writeFilters, type Filters } from '../../data/filters';
 import type { Operation } from '../../data/figures';
@@ -25,8 +26,16 @@ function readPosition(value: string | null): Position | null {
 
 export function useViewState() {
   const [params, setParams] = useSearchParams();
+  // Writes build on the last one, not on the last render: the map may report a
+  // move between a write and the render that follows it.
+  const written = useRef(params);
+  useEffect(() => {
+    written.current = params;
+  }, [params]);
   const put = (next: URLSearchParams) => {
-    if (next.toString() !== params.toString()) setParams(next, { replace: true });
+    if (next.toString() === written.current.toString()) return;
+    written.current = next;
+    setParams(next, { replace: true });
   };
   const read = <K extends keyof Choices>(key: K): Choices[K] => {
     const { name, values } = CHOICES[key];
@@ -34,7 +43,7 @@ export function useViewState() {
     return (found?.[0] ?? Object.keys(values)[0]) as Choices[K];
   };
   const withName = (name: string, value: string | null) => {
-    const next = new URLSearchParams(params);
+    const next = new URLSearchParams(written.current);
     if (value) next.set(name, value);
     else next.delete(name);
     return next;
@@ -43,6 +52,12 @@ export function useViewState() {
   const filters = readFilters(params);
   const order: Order = ORDERS.find((o) => o === params.get('orden')) ?? 'price';
 
+  const row = params.get('fila');
+  const selected = {
+    id: params.get('casa'),
+    row: row !== null && /^\d+$/.test(row) ? Number(row) : null,
+  };
+
   return {
     operation: read('operation'),
     metric: read('metric'),
@@ -50,12 +65,24 @@ export function useViewState() {
     set: <K extends keyof Choices>(key: K, value: Choices[K]) => {
       const { name, values } = CHOICES[key];
       const next = withName(name, (values as Record<string, string | null>)[value] ?? null);
-      // A monthly rent budget means nothing for a sale price.
+      // A monthly rent budget means nothing for a sale price, nor the open home.
+      if (key === 'operation') for (const name of ['casa', 'fila']) next.delete(name);
       put(key === 'operation' ? writeFilters(next, { ...filters, min: null, max: null }) : next);
     },
     filters,
     filter: (changes: Partial<Filters>) => {
-      put(writeFilters(params, { ...filters, ...changes }));
+      put(writeFilters(written.current, { ...readFilters(written.current), ...changes }));
+    },
+    /** The home open in the panel. */
+    selected: selected.id === null && selected.row === null ? null : selected,
+    /** Null closes the panel. An advert found by a pasted link may change the operation. */
+    select: (home: { id?: string | null; row?: number | null } | null, operation?: Operation) => {
+      const next = withName('casa', home?.id ?? null);
+      if (home?.row === null || home?.row === undefined) next.delete('fila');
+      else next.set('fila', String(home.row));
+      if (operation === 'sale') next.set('op', 'venta');
+      if (operation === 'rent') next.delete('op');
+      put(next);
     },
     order,
     setOrder: (value: Order) => {

@@ -14,6 +14,8 @@ interface Props extends PriceMapEvents {
   language: Language;
   content: Content | null;
   texts: ControlTexts & { homes: string; locale: string };
+  /** Where the open home is. */
+  marker: { longitude: number; latitude: number } | null;
   /** The homes to draw close up. */
   homes: Home[];
   unsupported: () => void;
@@ -30,6 +32,7 @@ export default function MapView({
   content,
   texts,
   homes,
+  marker,
   start,
   focus,
   ...events
@@ -66,6 +69,12 @@ export default function MapView({
             latest.current.moved(bounds, position);
           },
           picked: (area) => latest.current.picked(area),
+          opened: (row) => {
+            latest.current.opened(row);
+          },
+          crowded: () => {
+            latest.current.crowded();
+          },
         },
         opening,
       );
@@ -87,6 +96,14 @@ export default function MapView({
   useEffect(() => {
     if (map) void map.showHomes(homes);
   }, [map, homes]);
+
+  // By value, so that the same place does not move the map back to it.
+  const { longitude, latitude } = marker ?? {};
+  useEffect(() => {
+    if (!map) return;
+    const at = longitude === undefined || latitude === undefined ? null : { longitude, latitude };
+    void map.mark(at);
+  }, [map, longitude, latitude]);
 
   useEffect(() => {
     if (map && focus) void map.focus(focus.places);
