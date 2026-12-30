@@ -110,3 +110,19 @@ test('works as a sheet on a phone', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test('reaches the homes level without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    // The fixtures have no base map.
+    if (message.type() === 'error' && !message.location().url.includes('/basemap/')) {
+      errors.push(`${message.text()} ${message.location().url}`);
+    }
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Acercar' }).click({ clickCount: 4, delay: 400 });
+  await expect(page.getByText('Casas', { exact: true })).toBeVisible();
+  await expect(page.locator('.label')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

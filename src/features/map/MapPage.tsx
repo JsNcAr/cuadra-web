@@ -6,7 +6,7 @@ import { countLimits, limits, stepOf, type Level } from '../../data/figures';
 import { activeFilters, NO_FILTERS } from '../../data/filters';
 import { zoneName } from '../../data/names';
 import type { Bounds } from '../../data/query';
-import { count, shortMoney } from '../../i18n/format';
+import { count, LOCALE, shortMoney } from '../../i18n/format';
 import { useLanguage, useMessages } from '../../i18n/messages';
 import { SCALES } from '../../map/colors';
 import type { ViewLevel } from '../../map/levels';
@@ -18,7 +18,7 @@ import { Choice } from './Choice';
 import { captions, describe } from './describe';
 import { Legend } from './Legend';
 import { Sidebar, type Size, type Tab } from './Sidebar';
-import { useData } from './useData';
+import { useData, usePoints } from './useData';
 import { useViewState } from './useViewState';
 
 const MapView = lazy(() => import('./MapView'));
@@ -54,6 +54,21 @@ export function MapPage() {
     filters,
   );
   const colors = SCALES[scale];
+  const points = usePoints(file, filters, view === 'homes');
+  const homes = useMemo(
+    () =>
+      (points.data ?? []).map(({ longitude, latitude, cost, perM2 }) => ({
+        longitude,
+        latitude,
+        label: shortMoney(metric === 'perM2' ? perM2 : cost, language),
+      })),
+    [points.data, metric, language],
+  );
+  // The same object until the language changes: a new one makes a new map.
+  const mapTexts = useMemo(
+    () => ({ ...text.controls, homes: text.homes, locale: LOCALE[language] }),
+    [text, language],
+  );
   const minimum = release?.minimum ?? 0;
   // With a budget, colour says how many homes fit it (WR-51).
   const fit = filters.min !== null || filters.max !== null;
@@ -220,7 +235,8 @@ export function MapPage() {
               basemap={basemapUrl}
               language={language}
               content={content}
-              texts={text.controls}
+              texts={mapTexts}
+              homes={homes}
               start={position}
               focus={focus}
               view={setView}

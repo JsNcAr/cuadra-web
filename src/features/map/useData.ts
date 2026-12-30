@@ -1,7 +1,7 @@
 /** The release files and what the worker makes of them. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSettings } from '../../app/settingsContext';
-import { askList, askPlaces, askSummary } from '../../data/client';
+import { askList, askPlaces, askPoints, askSummary } from '../../data/client';
 import type { Operation } from '../../data/figures';
 import { NO_FILTERS, type Filters } from '../../data/filters';
 import type { Bounds, Order } from '../../data/query';
@@ -63,6 +63,17 @@ export function useData(operation: Operation, filters: Filters) {
       for (const query of queries) if (query.isError) void query.refetch();
     },
   };
+}
+
+/** The homes for the map, asked for only when it is close enough to show them. */
+export function usePoints(file: string | null, filters: Filters, wanted: boolean) {
+  return useQuery({
+    queryKey: ['points', file, filters],
+    queryFn: () => askPoints(file ?? '', filters),
+    enabled: !!file && wanted,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useHomes(

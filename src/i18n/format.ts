@@ -1,6 +1,6 @@
 import type { Language } from './messages';
 
-const LOCALE: Record<Language, string> = { es: 'es-CO', en: 'en-US' };
+export const LOCALE: Record<Language, string> = { es: 'es-CO', en: 'en-US' };
 
 export function count(value: number, language: Language): string {
   return value.toLocaleString(LOCALE[language]);

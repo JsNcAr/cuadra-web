@@ -1,6 +1,6 @@
 import type { MapFile } from './figures';
 import { NO_FILTERS, readFilters, writeFilters, type Filters } from './filters';
-import { listHomes, prepare, summarise, type Order } from './query';
+import { homePoints, listHomes, prepare, summarise, type Order } from './query';
 
 /**
  * Six adverts. One and two are of the same home; four is inactive; five is
@@ -91,6 +91,12 @@ it('orders the list', () => {
 it('lists only what is in the view, and no more than asked', () => {
   const found = listHomes(data, NO_FILTERS, [-75, 4.605, -74, 5], 'price', 1);
   expect([found.total, found.rows.map((h) => h.cost)]).toEqual([2, [2200]]);
+});
+
+it('places each matching home once, at its cheapest advert', () => {
+  const points = homePoints(data, NO_FILTERS);
+  expect(points.map((p) => p.cost)).toEqual([1000, 2200, 4000]);
+  expect(points[0]).toEqual({ longitude: -74.1, latitude: 4.6, cost: 1000, perM2: 23 });
 });
 
 it('gives each area the homes that match, adding up to the count', () => {

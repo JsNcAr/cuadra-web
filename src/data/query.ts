@@ -245,6 +245,36 @@ export interface HomeRow {
 /** West, south, east, north. */
 export type Bounds = [number, number, number, number];
 
+/** Each matching home on the map, with the advert that speaks for it: the cheapest. */
+function chosen(data: Dataset, filters: Filters) {
+  return [...byHome(matching(data, filters).filter(mapped))].map(([id, adverts]) => ({
+    id,
+    adverts,
+    first: adverts.reduce((a, b) => (b.cost < a.cost ? b : a)),
+  }));
+}
+
+export interface HomePoint {
+  longitude: number;
+  latitude: number;
+  cost: number;
+  perM2: number;
+}
+
+/** Where the matching homes are, for the map. */
+export function homePoints(data: Dataset, filters: Filters): HomePoint[] {
+  return chosen(data, filters).flatMap(({ first }) =>
+    first.longitude === null || first.latitude === null
+      ? []
+      : {
+          longitude: first.longitude,
+          latitude: first.latitude,
+          cost: first.cost,
+          perM2: Math.round(first.price / first.area),
+        },
+  );
+}
+
 /** The matching homes inside the view, one row each, in the order asked. */
 export function listHomes(
   data: Dataset,
@@ -255,9 +285,7 @@ export function listHomes(
 ): { rows: HomeRow[]; total: number } {
   const [west, south, east, north] = bounds;
   const rows: (HomeRow & { key: number })[] = [];
-  for (const [id, adverts] of byHome(matching(data, filters).filter(mapped))) {
-    // The cheapest advert speaks for the home.
-    const first = adverts.reduce((a, b) => (b.cost < a.cost ? b : a));
+  for (const { id, adverts, first } of chosen(data, filters)) {
     const { latitude: y, longitude: x } = first;
     if (x === null || y === null || x < west || x > east || y < south || y > north) continue;
     const key = {

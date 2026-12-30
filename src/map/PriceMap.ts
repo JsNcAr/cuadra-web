@@ -4,10 +4,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import type { Zones } from '../data/release';
 import type { Language } from '../i18n/messages';
+import { HomeLayers, MAX_ZOOM, type GreyName, type Home, type HomeTexts } from './homes';
 import { FILL_OPACITY, HOMES_OPACITY } from './colors';
 import { CENTRES } from './labels/centres';
 import { mercator, Shape, type Box } from './labels/geometry';
-import { Layout, type Area, type View } from './labels/layout';
+import { Layout, type Area, type Label, type View } from './labels/layout';
 import { nameLayouts } from './labels/names';
 import { Overlay, type CardText } from './labels/Overlay';
 import { BARRIOS_FROM, HOMES_FROM, viewLevel, type ViewLevel } from './levels';
@@ -56,6 +57,8 @@ export interface ControlTexts {
   exitFullscreen: string;
 }
 
+export type { Home };
+
 export interface Position {
   zoom: number;
   latitude: number;
@@ -99,6 +102,9 @@ export class PriceMap {
   private placed: { view: View; controls: string; at: number } | null = null;
   private readonly events: PriceMapEvents;
 
+  private readonly homeTexts: HomeTexts;
+  private homeLayers: HomeLayers | null = null;
+
   private seen = '';
   private at: Position | null = null;
 
@@ -106,10 +112,11 @@ export class PriceMap {
     container: HTMLElement,
     basemap: string,
     language: Language,
-    texts: ControlTexts,
+    texts: ControlTexts & HomeTexts,
     events: PriceMapEvents,
     start: Position | null,
   ) {
+    this.homeTexts = texts;
     this.events = events;
     this.map = new maplibregl.Map({
       container,
@@ -122,6 +129,7 @@ export class PriceMap {
         [-75.1, 4.1],
         [-73.1, 5.2],
       ],
+      maxZoom: MAX_ZOOM,
       dragRotate: false,
       pitchWithRotate: false,
       // Labels appear at once, so the map is complete when movement stops.
@@ -189,6 +197,11 @@ export class PriceMap {
     this.redraw();
   }
 
+  async showHomes(homes: Home[]): Promise<void> {
+    await this.loaded;
+    this.homeLayers?.show(homes);
+  }
+
   remove(): void {
     this.overlay.remove();
     this.map.remove();
@@ -254,7 +267,18 @@ export class PriceMap {
       view,
       controls,
     );
-    this.overlay.draw(found.labels, found.cards, this.cardTexts());
+    // Close up the map writes the names itself, behind the homes.
+    this.homeLayers?.showNames(level === 'homes' ? this.greyNames(found.labels) : []);
+    this.overlay.draw(level === 'homes' ? [] : found.labels, found.cards, this.cardTexts());
+  }
+
+  private greyNames(labels: Label[]): GreyName[] {
+    return labels.flatMap(({ lines, box }) => {
+      const name = lines.find((line) => line.kind === 'grey');
+      if (!name) return [];
+      const at = this.map.unproject([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]);
+      return { text: name.text, position: [at.lng, at.lat] };
+    });
   }
 
   private redraw(): void {
@@ -387,7 +411,9 @@ export class PriceMap {
         });
         map.on('click', layer, (event) => {
           const code = event.features?.[0]?.properties.code as string | undefined;
-          if (code && !this.events.picked({ level, code })) this.zoomTo(level, code);
+          // A click on a home is not one on the area under it.
+          if (!code || this.homeLayers?.covers(event.point)) return;
+          if (!this.events.picked({ level, code })) this.zoomTo(level, code);
         });
       }
     }
@@ -419,6 +445,7 @@ export class PriceMap {
       filter: ['==', ['get', 'code'], ''],
       paint: { 'line-color': '#17222d', 'line-width': 3.5 },
     });
+    this.homeLayers = new HomeLayers(map, this.cityZoom + HOMES_FROM, this.homeTexts);
     this.events.view(this.level());
   }
 

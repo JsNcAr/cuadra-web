@@ -4,6 +4,7 @@ import {
   PriceMap,
   type Content,
   type ControlTexts,
+  type Home,
   type Position,
   type PriceMapEvents,
 } from '../../map/PriceMap';
@@ -12,7 +13,9 @@ interface Props extends PriceMapEvents {
   basemap: string;
   language: Language;
   content: Content | null;
-  texts: ControlTexts;
+  texts: ControlTexts & { homes: string; locale: string };
+  /** The homes to draw close up. */
+  homes: Home[];
   unsupported: () => void;
   /** Where to open; later changes are ignored. */
   start: Position | null;
@@ -26,6 +29,7 @@ export default function MapView({
   language,
   content,
   texts,
+  homes,
   start,
   focus,
   ...events
@@ -79,6 +83,10 @@ export default function MapView({
   useEffect(() => {
     if (map && content) void map.show(content);
   }, [map, content]);
+
+  useEffect(() => {
+    if (map) void map.showHomes(homes);
+  }, [map, homes]);
 
   useEffect(() => {
     if (map && focus) void map.focus(focus.places);
