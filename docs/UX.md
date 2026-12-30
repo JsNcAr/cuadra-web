@@ -1,6 +1,8 @@
 # UX design: website
 
-Status: accepted, 2026-12-29. Implements [REQUIREMENTS.md](REQUIREMENTS.md).
+Status: accepted, 2026-12-29; built for v0.1 except the barrio page. Implements
+[REQUIREMENTS.md](REQUIREMENTS.md). Pictures of the built site are in the
+[README](../README.md).
 Reference prototype: [prototype/](prototype/README.md).
 
 Parts marked **(new)** are proposals that the prototype does not show.

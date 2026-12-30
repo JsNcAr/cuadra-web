@@ -1,57 +1,80 @@
-# cuadra-web
+<div align="center">
 
-The website of [Cuadra](https://github.com/JsNcAr/cuadra-api): rent and sale
-prices of homes in Bogotá, on a map. Under construction: see the
+# Cuadra
+
+**What does it cost to live in each part of Bogotá?**
+Rent and sale prices of apartments on a map, with a link to every advert.
+
+[![CI](https://github.com/JsNcAr/cuadra-web/actions/workflows/ci.yml/badge.svg)](https://github.com/JsNcAr/cuadra-web/actions/workflows/ci.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Data: CC BY-NC-SA 4.0](https://img.shields.io/badge/data-CC%20BY--NC--SA%204.0-lightgrey)](https://github.com/JsNcAr/cuadra-api/blob/main/LICENSE-DATA)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Node](https://img.shields.io/badge/node-24-339933)
+
+![The map of Bogotá coloured by typical monthly rent in each localidad](docs/images/map.jpg)
+
+</div>
+
+This is the website. The data collection and public API live in
+[cuadra-api](https://github.com/JsNcAr/cuadra-api).
+
+**Status:** feature complete for the first version; not yet deployed. See the
 [roadmap](docs/ROADMAP.md).
 
-## Work on it
+## What you can do
 
-Node 24 (`nvm use`).
+- **See prices by zone**, from localidades to barrios to single homes, as a total
+  or per m², for rent or sale.
+- **Set a budget** and the map colours each zone by how many homes fit it.
+- **Filter** by area, bedrooms, bathrooms, parking, stratum, TransMilenio
+  distance and amenities.
+- **Open a home**: its adverts on each portal, how its price compares with the
+  barrio's usual range, and anything that looks odd about it.
+- **Paste a portal link** to find that advert.
+- **Read the figures as a table**, and download the data.
 
-The map needs two things that are not in git:
+In Spanish and English. No accounts, cookies or trackers.
 
-- **A release** from `cuadra-api`, in `../cuadra-api/data/releases` (or
-  `CUADRA_FILES_DIR`), with the `latest.json` that the API's import writes.
-- **The base map**: `scripts/basemap.sh YYYYMMDD` cuts Bogotá out of a
-  [Protomaps build](https://maps.protomaps.com/builds/) into `data/basemap/`
-  (or `CUADRA_BASEMAP_DIR`). It needs Docker.
+| Homes within a budget                                                                                 | One home                                                                                               |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ![Barrios coloured by how many homes fit a budget, with the list beside them](docs/images/budget.jpg) | ![The panel of a home, with its price per square metre compared with the barrio](docs/images/home.jpg) |
+
+| Table                                                                     | On a phone                                                                                                                                                                                 |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Typical prices by localidad in a sortable table](docs/images/table.jpg) | <img src="docs/images/phone-map.jpg" alt="The city map on a phone" width="195"> <img src="docs/images/phone-filters.jpg" alt="The filters as a sheet over the map on a phone" width="195"> |
+
+## How it works
+
+A static app: the browser downloads a monthly release, filters it in a web worker
+and draws it with [MapLibre](https://maplibre.org/) over a self-hosted base map.
+The API is asked only about one home at a time, so the map keeps working without
+it. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Run it
+
+You need Node 24 (`nvm use`), Docker (for the base map), and a release built by
+[cuadra-api](https://github.com/JsNcAr/cuadra-api#quick-start).
 
 ```sh
 npm ci
-npm run dev        # http://localhost:5310
-npm run verify     # types, lint, format, tests, build and size
-npm run e2e        # browser tests on the last build
-npm run serve      # build, then serve with Caddy (needs Docker) on :4310
+scripts/basemap.sh YYYYMMDD   # once: a date from maps.protomaps.com/builds
+npm run dev                   # http://localhost:5310
 ```
 
-The home panel's details come from the API. In development and preview, `/api`
-goes to `http://127.0.0.1:8000` (`CUADRA_API_PROXY`); start it in `cuadra-api`:
+The release is read from `../cuadra-api/data/releases`. Full setup, tests and
+conventions: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). To put it on a server:
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
-```sh
-uv run --env-file .env python -m cuadra.api import data/releases
-uv run --env-file .env uvicorn --factory cuadra.api.main:create_app
-```
+## Documentation
 
-`npm run serve` passes `/api` on too. Deploying: [docs/DEPLOY.md](docs/DEPLOY.md).
+Start at the [documentation index](docs/README.md).
 
-## Settings
+## Licence and credits
 
-To publish an address for removal requests, copy `.env.example` to `.env` and
-set `CUADRA_CONTACT`; the build writes it into `config.json`. For shared links
-to show the preview image, set `CUADRA_SITE_URL` to the site's public address
-before building.
+Code: [MIT](LICENSE). Data: CC BY-NC-SA 4.0, from the
+[Cuadra API](https://github.com/JsNcAr/cuadra-api). Boundaries: IDECA,
+CC BY 4.0. Base map: © OpenStreetMap contributors, via Protomaps. Map fonts:
+Noto Sans, SIL OFL 1.1. The idea grew from
+[Builker's bogota-apartments](https://github.com/builker-col/bogota-apartments).
 
-`config.json`, beside the built files, holds where the API, the release files
-and the base map are. Change it on the server; no rebuild is needed. The page
-asks for `/files/latest.json` early (`index.html`); with `filesUrl` elsewhere,
-that request is only wasted.
-
-## Documents
-
-[Scope](docs/SCOPE.md), [requirements](docs/REQUIREMENTS.md),
-[design](docs/UX.md), [architecture](docs/ARCHITECTURE.md) and
-[decisions](docs/adr/).
-
-## Licence
-
-Code: [MIT](LICENSE).
+Prices are asking prices from adverts and may be wrong or out of date.

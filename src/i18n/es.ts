@@ -76,7 +76,7 @@ export const es = {
       perM2: 'Menor precio por m²',
       area: 'Mayor área',
     },
-    inView: (n: string) => `${n} casas en esta vista`,
+    inView: (n: string, one: boolean) => `${n} ${one ? 'casa' : 'casas'} en esta vista`,
     loading: 'Cargando la lista…',
     failed: 'No pudimos cargar la lista.',
     none: 'No hay casas en esta vista. Aleja o mueve el mapa.',

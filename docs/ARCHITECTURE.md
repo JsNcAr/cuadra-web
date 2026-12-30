@@ -9,16 +9,42 @@ A static single-page app. There is no server code in this repository: Caddy
 serves the built files, the release files and the base map, and passes `/api` to
 the API.
 
-```
- cuadra-api release ──► /files/…      ┐
- cuadra-api server  ──► /api/v1/…     ├──► browser
- base map (PMTiles) ──► /basemap/…    │      ├─ app (React)
- built app          ──► /             ┘      ├─ worker: filters and figures
-                                             └─ MapLibre: draws the map
+```mermaid
+flowchart LR
+    subgraph server[One host, served by Caddy]
+        app["/ built app"]
+        files["/files release files"]
+        base["/basemap PMTiles"]
+        api["/api cuadra-api"]
+    end
+    subgraph browser[Browser]
+        react[React app]
+        worker[Web worker:<br/>filters and figures]
+        map[MapLibre GL:<br/>draws the map]
+    end
+    app --> react
+    files --> worker
+    base --> map
+    api -- "one home: details, history" --> react
+    worker -- "figures, homes in view" --> react
+    react --> map
 ```
 
 Everything is on one site, so there is no CORS and the security policy can allow
-only its own origin.
+only its own origin. The API is needed only for the details of one home, a
+pasted link and the list of downloads; the map, filters and table work from the
+release files alone.
+
+## A visit, step by step
+
+1. The app reads `config.json` (where the data is) and `latest.json` (which
+   release is current).
+2. It fetches the zone outlines and, in a worker, the map file for rent or sale.
+3. The worker returns counts and medians per zone; the page colours and labels
+   them.
+4. A filter change asks the worker again. Nothing is downloaded.
+5. Opening a home reads its portal links from the release, then its details and
+   the barrio's usual prices from the API.
 
 ## Stack
 
@@ -41,16 +67,16 @@ A new runtime dependency needs a decision record.
 
 ```
 src/
-  app/       routes, providers, settings
+  app/       layout, menu, routes, settings, page titles
   map/       MapLibre setup, base style, layers, labels, cards
-  data/      release files, API client, worker
-  features/  filters, list, detail, barrio, information pages
-  ui/        shared components
-  i18n/      es and en dictionaries
-  styles/    tokens and global CSS
-scripts/     tokens, base map extract, page titles for links
-deploy/      Caddy template
-public/      settings file, fonts for map labels, stations
+  data/      release files, API client, worker and its rules
+  features/  map, filters, list, detail, table, information pages
+  i18n/      es and en dictionaries, number formats
+  styles/    global CSS; tokens are built from design-tokens.json
+scripts/     tokens, base map, label centres, link previews, deployment, size
+deploy/      Caddy templates and their settings example
+public/      settings file, fonts for map labels, preview image
+e2e/         browser tests and their invented release
 ```
 
 Only `map/` imports MapLibre, and only `data/` knows the shape of release files
@@ -171,18 +197,10 @@ several lines, cards beside the city).
 - `map/labels/Overlay.ts` draws them as page elements in a layer over the canvas,
   and slides that layer while the map is panned.
 
-## Needed from cuadra-api
-
-| Requirement | Change |
-|---|---|
-| FR-51 | The map file (already listed) |
-| FR-52 | A file of advert links per release |
-| FR-53 | `latest.json` naming the current release |
-| Deployment | The Caddy template also serves the website on the same site |
-
 ## Open points
 
 | Point | When |
 |---|---|
-| Stations: take them from IDECA or the base map | With the homes level |
-| Speed on a phone, and Safari | Before release |
+| Load on a slow phone ([CHECKS.md](CHECKS.md#known-gaps)) | After launch |
+| Smoothness in Firefox on large screens | After launch |
+| Real phone, real Safari, screen reader | Before launch |

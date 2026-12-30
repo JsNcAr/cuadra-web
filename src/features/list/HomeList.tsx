@@ -76,7 +76,7 @@ export function HomeList({
         </p>
       )}
       {!homes.data && !homes.isError && <p role="status">{text.loading}</p>}
-      {homes.data && <p>{total ? text.inView(count(total, language)) : text.none}</p>}
+      {homes.data && <p>{total ? text.inView(count(total, language), total === 1) : text.none}</p>}
       <ul
         // Keyboard users scroll it too.
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex

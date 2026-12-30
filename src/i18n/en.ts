@@ -77,7 +77,7 @@ export const en: Messages = {
       perM2: 'Lowest price per m²',
       area: 'Largest',
     },
-    inView: (n: string) => `${n} homes in this view`,
+    inView: (n: string, one: boolean) => `${n} ${one ? 'home' : 'homes'} in this view`,
     loading: 'Loading the list…',
     failed: 'We could not load the list.',
     none: 'No homes in this view. Zoom out or move the map.',
