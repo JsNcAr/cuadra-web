@@ -1,10 +1,10 @@
 /** The map's figures as a sortable table (WR-32), under the same filters. */
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { activeFilters } from '../../data/filters';
 import type { Level } from '../../data/figures';
 import { count, fullMoney, LOCALE } from '../../i18n/format';
-import { useLanguage, useMessages } from '../../i18n/messages';
+import { inLanguage, useLanguage, useMessages } from '../../i18n/messages';
 import { Choice } from '../map/Choice';
 import { SOLID } from '../map/describe';
 import { useData } from '../map/useData';
@@ -54,7 +54,8 @@ export function TablePage() {
             timeZone: 'America/Bogota',
           })}
           . {text.note(release.minimum)}
-          {activeFilters(filters).length > 0 && ` ${text.filtered}`}
+          {activeFilters(filters).length > 0 && ` ${text.filtered}`}{' '}
+          <Link to={inLanguage('/metodologia', language)}>{messages.method}</Link>
         </p>
       )}
       <Choice

@@ -17,7 +17,7 @@ Parts marked **(new)** are proposals that the prototype does not show.
 | Address | Page | Requirements |
 |---|---|---|
 | `/` | Map, filters, list and detail panel | WR-01 to WR-13, WR-50 to WR-62 |
-| `/barrio/{code}` **(new)** | Figures by stratum, trend, link to the map | WR-33, WR-34 |
+| `/barrio/{code}` **(new)**, v0.2 | Figures by stratum, trend, link to the map | WR-33, WR-34 |
 | `/aviso/{id}` **(new)** | One home, full page of the detail panel | WR-20 to WR-26 |
 | `/tabla` **(new)** | The map's figures as a sortable table | WR-32 |
 | `/como-funciona` **(new)** | Sources, processing, link to the code | WR-40 |

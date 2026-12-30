@@ -1,10 +1,11 @@
 /** Everything about one home (WR-20 to WR-25), in a panel or a page. */
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { ApiError, type ListingDetail } from '../../data/api';
 import type { Operation } from '../../data/figures';
 import { zoneName } from '../../data/names';
 import { count, fullMoney, LOCALE } from '../../i18n/format';
-import { useLanguage, useMessages } from '../../i18n/messages';
+import { inLanguage, useLanguage, useMessages } from '../../i18n/messages';
 import type { Home } from './useHome';
 
 const PORTALS: Record<string, string> = {
@@ -143,6 +144,7 @@ export function HomeDetail({ home, operation, onBarrio }: Props) {
           ) : (
             <p>{text.noData}</p>
           )}
+          <Link to={inLanguage('/metodologia', language)}>{messages.method}</Link>
         </section>
       )}
 

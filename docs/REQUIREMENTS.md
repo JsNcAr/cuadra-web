@@ -72,7 +72,7 @@ browser, over a map file in each release (API FR-51).
 | WR-61 | Labels, cards and arrows stay on screen and attached to their areas while the map moves | Must | Nothing disappears or detaches during a zoom or drag |
 | WR-62 | Once a barrio fills much of the screen, keep its name visible in grey behind the homes | Must | The barrio in view can always be named |
 | WR-32 | Give the map's figures as a sortable table too | Must | Every figure on the map is in the table |
-| WR-33 | A page per barrio: figures by stratum, sample sizes and a link to see its homes on the map | Must | Figures equal the market endpoint's |
+| WR-33 | A page per barrio: figures by stratum, sample sizes and a link to see its homes on the map | Should | Figures equal the market endpoint's. Moved to v0.2 |
 | WR-34 | Trends over time on the barrio page | Should | One point per release |
 
 ## Information pages (US-06)

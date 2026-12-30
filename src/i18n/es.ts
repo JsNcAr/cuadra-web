@@ -4,7 +4,15 @@ export const es = {
   home: {
     heading: 'Arriendo y venta en Bogotá',
   },
-  menu: { label: 'Menú', map: 'Mapa', table: 'Tabla' },
+  menu: {
+    label: 'Menú',
+    map: 'Mapa',
+    table: 'Tabla',
+    how: 'Cómo funciona',
+    method: 'Metodología',
+    data: 'Datos',
+  },
+  method: 'Cómo se calcula',
   table: {
     title: 'Precios por zona',
     level: 'Tipo de zona',

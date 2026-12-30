@@ -1,5 +1,6 @@
+import { Link } from 'react-router';
 import type { Release } from '../../data/release';
-import { useLanguage, useMessages } from '../../i18n/messages';
+import { inLanguage, useLanguage, useMessages } from '../../i18n/messages';
 
 interface Props {
   title: string;
@@ -29,7 +30,8 @@ function Swatch({ color }: { color?: string | undefined }) {
 }
 
 export function Legend({ title, limits, colors, release, note, write, hatched }: Props) {
-  const text = useMessages().map;
+  const messages = useMessages();
+  const text = messages.map;
   const language = useLanguage();
   const date = release.date.toLocaleDateString(language === 'es' ? 'es-CO' : 'en-US', {
     dateStyle: 'long',
@@ -42,7 +44,8 @@ export function Legend({ title, limits, colors, release, note, write, hatched }:
         <strong>{title}</strong> {note && <span>{note}</span>}{' '}
         <span>
           {text.dataFrom} {date}
-        </span>
+        </span>{' '}
+        <Link to={inLanguage('/metodologia', language)}>{messages.method}</Link>
       </p>
       <div className="key">
         {/* One bar; each price stands where its colour gives way to the next. */}

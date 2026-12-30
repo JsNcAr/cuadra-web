@@ -8,6 +8,10 @@ import { NotFound } from './pages';
 const pages: RouteObject[] = [
   { index: true, element: <MapPage /> },
   { path: 'tabla', element: <TablePage /> },
+  // Pages of text are loaded when opened, to keep the map's first load small.
+  { path: 'como-funciona', lazy: () => import('../features/about/HowPage') },
+  { path: 'metodologia', lazy: () => import('../features/about/MethodPage') },
+  { path: 'datos', lazy: () => import('../features/about/DataPage') },
   { path: 'aviso/:id', element: <ListingPage /> },
   { path: '*', element: <NotFound /> },
 ];

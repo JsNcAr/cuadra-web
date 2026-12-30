@@ -808,6 +808,45 @@ thead button:focus-visible,
   outline-offset: -3px;
 }
 
+/* Pages of text. */
+.prose {
+  max-width: 68ch;
+  margin: 0 auto;
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.prose h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--size-title);
+}
+
+.prose a,
+.home a:not(.button),
+.legend a {
+  color: var(--color-accent);
+}
+
+.prose summary {
+  margin: var(--space-3) 0;
+  cursor: pointer;
+}
+
+.prose code {
+  font-size: smaller;
+  overflow-wrap: anywhere;
+}
+
+.prose td {
+  white-space: nowrap;
+}
+
+.prose .words {
+  min-width: 24ch;
+  text-align: left;
+  white-space: normal;
+}
+
 /* A phone: the map, with the panel as a sheet of three heights under it. */
 @media (max-width: 800px) {
   .bar {

@@ -1,5 +1,5 @@
 /**
- * The calls to cuadra-api that the home panel makes. The types are the parts of
+ * The calls to cuadra-api that the site makes. The types are the parts of
  * its openapi.json that the site reads.
  */
 import type { Operation } from './figures';
@@ -42,6 +42,20 @@ export interface Figures {
   status: 'ok' | 'small_sample';
 }
 
+export interface ReleaseFile {
+  name: string;
+  size: number;
+  sha256: string;
+  url: string;
+}
+
+export interface ApiRelease {
+  name: string;
+  built_at: string;
+  is_current: boolean;
+  files: ReleaseFile[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -78,6 +92,9 @@ export const getMarket = (
     `/market?level=barrio&code=${encodeURIComponent(barrio)}&operation=${operation}`,
     signal,
   );
+
+export const getReleases = (api: string, signal?: AbortSignal) =>
+  get<ApiRelease[]>(api, '/releases', signal);
 
 /** A pasted text that is a link to a portal, not the name of a place. */
 export const isPortalLink = (text: string) =>

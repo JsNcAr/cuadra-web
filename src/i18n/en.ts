@@ -6,7 +6,15 @@ export const en: Messages = {
   home: {
     heading: 'Homes to rent and buy in Bogotá',
   },
-  menu: { label: 'Menu', map: 'Map', table: 'Table' },
+  menu: {
+    label: 'Menu',
+    map: 'Map',
+    table: 'Table',
+    how: 'How it works',
+    method: 'Methodology',
+    data: 'Data',
+  },
+  method: 'How it is worked out',
   table: {
     title: 'Prices by zone',
     level: 'Kind of zone',

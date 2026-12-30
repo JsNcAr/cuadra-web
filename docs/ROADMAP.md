@@ -81,11 +81,12 @@ the API stopped.
 
 ### W5. Pages
 
-- Barrio pages and the table (WR-32 to WR-34).
+- The table (WR-32).
 - How it works, methodology, data and removal (WR-40 to WR-43).
 - Page titles and descriptions for shared links (NWR-12).
 
-**Exit:** every page in the UX design exists in both languages.
+**Exit:** every page in the UX design, but the barrio page, exists in both
+languages.
 
 ### W6. Launch
 
@@ -136,14 +137,14 @@ still count in the localidad totals (WR-52: reachable by zooming).
 
 ## What can slip
 
-WR-06, WR-07, WR-08, WR-14, WR-24, WR-25, WR-34, WR-43, WR-57, NWR-06, NWR-09,
+WR-06, WR-07, WR-08, WR-14, WR-24, WR-25, WR-43, WR-57, NWR-06, NWR-09,
 NWR-12 and NWR-15 are `Should`. If one slips, it moves to v0.2.
 
 ## After v0.1
 
 | Version | Contents |
 |---|---|
-| v0.2 | Similar homes (WR-26), anything that slipped |
+| v0.2 | Barrio pages with figures by stratum and trends (WR-33, WR-34), similar homes (WR-26), anything that slipped |
 | Later | Saved searches and alerts, more data layers, more frequent releases |
 
 ## Risks to retire early

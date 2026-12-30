@@ -11,6 +11,9 @@ export function Menu() {
   const pages = [
     ['/', text.map],
     ['/tabla', text.table],
+    ['/como-funciona', text.how],
+    ['/metodologia', text.method],
+    ['/datos', text.data],
   ] as const;
 
   return (
