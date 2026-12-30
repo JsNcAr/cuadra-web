@@ -4,6 +4,17 @@ export const es = {
   home: {
     heading: 'Arriendo y venta en Bogotá',
   },
+  menu: { label: 'Menú', map: 'Mapa', table: 'Tabla' },
+  table: {
+    title: 'Precios por zona',
+    level: 'Tipo de zona',
+    within: 'Localidad',
+    homes: 'Casas',
+    tooFew: 'pocos datos',
+    note: (minimum: number) =>
+      `Sin precio con menos de ${minimum} casas; ≈ es aproximado, con menos de 30.`,
+    filtered: 'Con los filtros del mapa.',
+  },
   filters: {
     tabs: { filters: 'Filtros', list: 'Lista', zone: 'Zona' },
     panel: 'Filtros y lista',

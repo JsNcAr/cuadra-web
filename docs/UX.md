@@ -27,6 +27,10 @@ Parts marked **(new)** are proposals that the prototype does not show.
 Filters, order, map position and the open home or zone are kept in the address.
 English pages have the same addresses under `/en` **(new)**.
 
+A "Menú" button in the top bar lists the pages and keeps the filters between
+them. The table shows localidades or barrios (`?nivel=barrio`), with both the
+typical price and the price per m², under the filters chosen on the map.
+
 ## Layout
 
 From 1280 px:

@@ -3,6 +3,8 @@ export interface Settings {
   apiUrl: string;
   filesUrl: string;
   basemapUrl: string;
+  /** Where removal requests go; a server without it names no address. */
+  contact?: string;
 }
 
 const KEYS = ['apiUrl', 'filesUrl', 'basemapUrl'] as const;

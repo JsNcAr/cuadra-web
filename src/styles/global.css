@@ -349,6 +349,11 @@ button:focus-visible {
   display: none;
 }
 
+/* Without a search box, the controls still sit at the right, as on the map. */
+.bar:not(:has(.bar-slot)) .brand {
+  margin-right: auto;
+}
+
 /* Search box in the bar, with what it offers below it. */
 .bar-slot {
   flex: 0 1 var(--size-search);
@@ -722,6 +727,85 @@ summary {
     bottom: calc(var(--space-6) + var(--space-3));
     max-width: calc(100% - var(--size-bar) - 2 * var(--space-4));
   }
+}
+
+/* The menu of pages. */
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  margin: 0;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu nav {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 12em;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+}
+
+.menu a {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-ink);
+}
+
+.menu a[aria-current] {
+  font-weight: 700;
+}
+
+/* The table of figures. */
+.table-scroll {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+table {
+  margin: 0 auto;
+  border-collapse: collapse;
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+  text-align: right;
+}
+
+th[scope='row'],
+td.words,
+thead th:first-child {
+  text-align: left;
+}
+
+thead button {
+  min-height: var(--size-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+thead button:focus-visible,
+.table-scroll:focus-visible,
+.menu a:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
 }
 
 /* A phone: the map, with the panel as a sheet of three heights under it. */

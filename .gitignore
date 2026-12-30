@@ -11,3 +11,4 @@ src/styles/tokens.css
 .env.*
 # the base map is extracted by scripts/basemap.sh
 /data/
+!.env.example

@@ -6,6 +6,16 @@ export const en: Messages = {
   home: {
     heading: 'Homes to rent and buy in Bogotá',
   },
+  menu: { label: 'Menu', map: 'Map', table: 'Table' },
+  table: {
+    title: 'Prices by zone',
+    level: 'Kind of zone',
+    within: 'Localidad',
+    homes: 'Homes',
+    tooFew: 'too little data',
+    note: (minimum: number) => `No price under ${minimum} homes; ≈ is approximate, under 30.`,
+    filtered: 'With the filters of the map.',
+  },
   filters: {
     tabs: { filters: 'Filters', list: 'List', zone: 'Area' },
     panel: 'Filters and list',

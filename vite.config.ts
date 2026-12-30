@@ -4,6 +4,7 @@ import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import react from '@vitejs/plugin-react';
 import sirv from 'sirv';
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import type { Connect, Plugin } from 'vite';
 
 /** The policy the server sends (deploy/csp.txt), so preview and tests run under it. */
@@ -35,6 +36,35 @@ function localData(): Plugin {
   return { name: 'local-data', configureServer: mount, configurePreviewServer: mount };
 }
 
+/**
+ * config.json with what this machine's .env adds to it. The built file can still
+ * be changed on the server.
+ */
+function settingsFile(): Plugin {
+  let written = '';
+  let outDir = 'dist';
+  return {
+    name: 'settings-file',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+      const settings = JSON.parse(
+        readFileSync(join(config.root, 'public/config.json'), 'utf8'),
+      ) as object;
+      const { CUADRA_CONTACT: contact } = loadEnv(config.mode, config.root, 'CUADRA_');
+      written = `${JSON.stringify({ ...settings, ...(contact && { contact }) }, null, 2)}\n`;
+    },
+    configureServer(server) {
+      server.middlewares.use('/config.json', (_, response) => {
+        response.setHeader('Content-Type', 'application/json');
+        response.end(written);
+      });
+    },
+    writeBundle() {
+      writeFileSync(join(outDir, 'config.json'), written);
+    },
+  };
+}
+
 /** Compressed copies beside each text file, so the server never compresses on request. */
 function precompress(): Plugin {
   let outDir = 'dist';
@@ -64,7 +94,7 @@ function precompress(): Plugin {
 const proxy = { '/api': process.env.CUADRA_API_PROXY ?? 'http://127.0.0.1:8000' };
 
 export default defineConfig({
-  plugins: [react(), localData(), precompress()],
+  plugins: [react(), settingsFile(), localData(), precompress()],
   build: {
     // The map library is one large file by nature; scripts/check-size.mjs holds the budget.
     chunkSizeWarningLimit: 1100,

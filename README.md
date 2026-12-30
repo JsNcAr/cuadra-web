@@ -37,6 +37,9 @@ portal links still do.
 
 ## Settings
 
+To publish an address for removal requests, copy `.env.example` to `.env` and
+set `CUADRA_CONTACT`; the build writes it into `config.json`.
+
 `config.json`, beside the built files, holds where the API, the release files
 and the base map are. Change it on the server; no rebuild is needed. The page
 asks for `/files/latest.json` early (`index.html`); with `filesUrl` elsewhere,
