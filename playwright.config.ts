@@ -6,7 +6,19 @@ export default defineConfig({
   // The three engines behind the browsers of NWR-05; Edge is Chromium.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'firefox',
+      // Software rendering draws the map slowly.
+      timeout: 90_000,
+      expect: { timeout: 20_000 },
+      // Headless Firefox has no WebGL on a machine without a graphics card, as in
+      // CI, so there it runs in a window on a virtual screen (xvfb-run).
+      use: {
+        ...devices['Desktop Firefox'],
+        headless: !process.env.CI,
+        launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+      },
+    },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: {

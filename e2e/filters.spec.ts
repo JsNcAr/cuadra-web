@@ -15,9 +15,15 @@ test('counts what matches, and a copied address opens the same view', async ({ p
   await page.getByRole('spinbutton', { name: 'Hasta' }).press('Enter');
   await expect(status(page)).not.toHaveText(all ?? '');
   // Two presses, four times the city view: the barrio level.
-  await page.getByRole('button', { name: 'Acercar' }).click({ clickCount: 2, delay: 400 });
-  await expect(page.getByText('Barrios', { exact: true })).toBeVisible();
+  // The second once the first has ended, which the address shows.
+  const zoomIn = page.getByRole('button', { name: 'Acercar' });
+  await zoomIn.click();
   await expect(page).toHaveURL(/pos=/);
+  const halfway = page.url();
+  await zoomIn.click();
+  await expect(page.getByText('Barrios', { exact: true })).toBeVisible();
+  // The level shows during the zoom; the address to copy, once it has ended.
+  await expect(page).not.toHaveURL(halfway);
   await page.getByRole('button', { name: 'Lista', exact: true }).click();
   await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('area');
   await expect(page).toHaveURL(/max=3500000.*orden=area|orden=area.*max=3500000/);

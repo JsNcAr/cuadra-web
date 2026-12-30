@@ -74,7 +74,11 @@ test('closes the menu with Escape, and the home back to where it was', async ({ 
   await first.focus();
   await page.keyboard.press('Enter');
   const home = page.getByRole('complementary', { name: 'Casa' });
-  await expect(home).toBeVisible();
+  // Focused once the panel is ready, its Escape key included.
+  await expect(home.getByRole('heading', { name: 'Casa' })).toBeFocused();
+  // The map goes to the home, and the list follows it.
+  await expect(page).toHaveURL(/pos=/);
+  await page.waitForTimeout(1000);
   await page.keyboard.press('Escape');
   await expect(home).toBeHidden();
   // The same row, or the map if the list moved on.

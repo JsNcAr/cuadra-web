@@ -84,7 +84,9 @@ test('goes back to the whole city', async ({ page }) => {
   await expect(page.getByText('Localidades', { exact: true })).toBeVisible();
 });
 
-test('keeps the legend in full screen', async ({ page }) => {
+test('keeps the legend in full screen', async ({ page, browserName }) => {
+  // CI runs Firefox on a virtual screen with no window manager to fill.
+  test.skip(browserName === 'firefox' && !!process.env.CI);
   await page.goto('/');
   await expect(page.locator('.label').first()).toBeVisible();
   await page.getByRole('button', { name: 'Pantalla completa', exact: true }).click();
