@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
 import type { Summary } from '../../data/query';
 import type { Filters } from '../../data/filters';
 import type { Operation } from '../../data/figures';
-import { fullMoney, shortMoney } from '../../i18n/format';
-import { useLanguage, useMessages } from '../../i18n/messages';
+import { useMessages } from '../../i18n/messages';
 import { Choice } from '../map/Choice';
-import { BudgetSlider } from './BudgetSlider';
-import { Histogram } from './Histogram';
+import { Budget } from './Budget';
 
 interface Props {
   operation: Operation;
@@ -23,42 +20,6 @@ const STATIONS = [0, 500, 1000];
 export function FilterPanel({ operation, filters, onChange, summary, amenities }: Props) {
   const messages = useMessages();
   const text = messages.filters;
-  const language = useLanguage();
-  const { from, to, bins } = summary?.histogram ?? { from: 0, to: 0, bins: [] };
-  const share = filters.max === null ? 1 : Math.min(1, (filters.max - from) / (to - from || 1));
-  const round = operation === 'rent' ? 50_000 : 5_000_000;
-  const label = operation === 'rent' ? text.budget : text.price;
-
-  // The latest handler, so that a new one does not restart the slider's pause.
-  const change = useRef(onChange);
-  useEffect(() => {
-    change.current = onChange;
-  });
-  const setMax = useCallback((max: number | null) => {
-    change.current({ max });
-  }, []);
-
-  const bound = (key: 'min' | 'max', name: string) => (
-    <label>
-      {name}
-      <input
-        // A new value from elsewhere replaces what is in the field.
-        key={`${operation} ${filters[key] ?? ''}`}
-        type="number"
-        inputMode="numeric"
-        min="0"
-        step={round}
-        defaultValue={filters[key] ?? ''}
-        onBlur={(event) => {
-          onChange({ [key]: Number(event.target.value) || null });
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur();
-        }}
-      />
-    </label>
-  );
-
   const minimum = (key: keyof typeof MINIMUMS) => (
     <fieldset>
       <legend>{text[key]}</legend>
@@ -78,27 +39,13 @@ export function FilterPanel({ operation, filters, onChange, summary, amenities }
 
   return (
     <div className="filters">
-      <fieldset>
-        <legend>
-          {label}
-          {filters.max !== null && `: ≤ ${fullMoney(filters.max, language)}`}
-        </legend>
-        <Histogram bins={bins} until={share} />
-        <BudgetSlider
-          key={operation}
-          label={label}
-          from={from}
-          to={to}
-          round={round}
-          value={filters.max}
-          onChange={setMax}
-          write={(value) => shortMoney(value, language)}
-        />
-        <div className="bounds">
-          {bound('min', text.from)}
-          {bound('max', text.to)}
-        </div>
-      </fieldset>
+      <Budget
+        key={operation}
+        operation={operation}
+        filters={filters}
+        onChange={onChange}
+        histogram={summary?.histogram}
+      />
 
       <fieldset>
         <legend>{text.area}</legend>

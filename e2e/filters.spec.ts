@@ -37,6 +37,11 @@ test('applies a budget from the slider', async ({ page }) => {
   await page.getByRole('slider').press('Home');
   await expect(page).toHaveURL(/max=\d+/);
   await expect(page.getByRole('spinbutton', { name: 'Hasta' })).not.toHaveValue('');
+  // The amount follows the thumb, before the pause that applies it.
+  const before = page.url();
+  await page.getByRole('slider').press('ArrowRight');
+  await expect(page.getByRole('group', { name: /Presupuesto mensual: ≤ \$/ })).toBeVisible();
+  await expect(page).not.toHaveURL(before);
   await page.getByRole('slider').press('End');
   await expect(page).not.toHaveURL(/max=/);
 });
