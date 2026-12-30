@@ -38,7 +38,9 @@ portal links still do.
 ## Settings
 
 To publish an address for removal requests, copy `.env.example` to `.env` and
-set `CUADRA_CONTACT`; the build writes it into `config.json`.
+set `CUADRA_CONTACT`; the build writes it into `config.json`. For shared links
+to show the preview image, set `CUADRA_SITE_URL` to the site's public address
+before building.
 
 `config.json`, beside the built files, holds where the API, the release files
 and the base map are. Change it on the server; no rebuild is needed. The page

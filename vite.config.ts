@@ -1,11 +1,13 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { brotliCompressSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import react from '@vitejs/plugin-react';
 import sirv from 'sirv';
 import { defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
 import type { Connect, Plugin } from 'vite';
+import { pageHtml } from './scripts/link-previews.ts';
+import { PAGES } from './src/app/pageText.ts';
 
 /** The policy the server sends (deploy/csp.txt), so preview and tests run under it. */
 const csp = readFileSync(new URL('./deploy/csp.txt', import.meta.url), 'utf8').trim();
@@ -65,6 +67,32 @@ function settingsFile(): Plugin {
   };
 }
 
+/** An HTML file for each fixed page, in both languages: tabla.html, en/tabla.html. */
+function linkPreviews(): Plugin {
+  let outDir = 'dist';
+  let site: string | undefined;
+  return {
+    name: 'link-previews',
+    apply: 'build',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+      site = loadEnv(config.mode, config.root, 'CUADRA_').CUADRA_SITE_URL;
+    },
+    writeBundle() {
+      const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+      for (const [path, texts] of Object.entries(PAGES)) {
+        for (const language of ['es', 'en'] as const) {
+          const address = language === 'es' ? path : `/en${path === '/' ? '' : path}`;
+          const file = join(outDir, `${address === '/' ? '/index' : address}.html`);
+          mkdirSync(dirname(file), { recursive: true });
+          const url = site ? new URL(address, site) : null;
+          writeFileSync(file, pageHtml(html, texts[language], language, url));
+        }
+      }
+    },
+  };
+}
+
 /** Compressed copies beside each text file, so the server never compresses on request. */
 function precompress(): Plugin {
   let outDir = 'dist';
@@ -94,7 +122,7 @@ function precompress(): Plugin {
 const proxy = { '/api': process.env.CUADRA_API_PROXY ?? 'http://127.0.0.1:8000' };
 
 export default defineConfig({
-  plugins: [react(), settingsFile(), localData(), precompress()],
+  plugins: [react(), settingsFile(), linkPreviews(), localData(), precompress()],
   build: {
     // The map library is one large file by nature; scripts/check-size.mjs holds the budget.
     chunkSizeWarningLimit: 1100,

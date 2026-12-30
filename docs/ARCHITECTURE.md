@@ -149,8 +149,11 @@ invented homes, on the maintainer's laptop with Intel graphics, served locally.
 
 - CI: type check, lint, unit tests, build, size budget, end-to-end tests.
 - Build output carries precompressed `.br` and `.zst` files, as in Bastardpedia.
-- A small script writes the title and description of each barrio page, so shared
-  links show them (NWR-12).
+- The build writes an HTML file for each fixed page and language, with its
+  title, description and preview tags, so shared links show them without running
+  scripts (NWR-12). The texts are in `src/app/pageText.ts`. The preview image,
+  `public/preview.jpg`, is a picture of the map without prices, so it does not go
+  out of date. An advert's page shows the site's own title.
 - The base map is refreshed by running its script; it is not kept in git.
 
 ## Labels and cards

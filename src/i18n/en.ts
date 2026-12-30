@@ -1,7 +1,6 @@
 import type { Messages } from './messages';
 
 export const en: Messages = {
-  title: 'Cuadra: home prices in Bogotá',
   otherLanguage: 'Español',
   home: {
     heading: 'Homes to rent and buy in Bogotá',

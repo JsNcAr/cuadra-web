@@ -31,10 +31,11 @@ ${FILES}
 		file_server
 	}
 
-	# Everything else revalidates; any other path is a route of the app.
+	# Everything else revalidates. Fixed pages have a file of their own, with
+	# their title for link previews; any other path is a route of the app.
 	handle {
 		header Cache-Control "no-cache"
-		try_files {path} /index.html
+		try_files {path} {path}.html /index.html
 		file_server {
 			precompressed br zstd gzip
 		}

@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { OperationSwitch } from '../features/map/OperationSwitch';
 import { inLanguage, LanguageContext, messages, type Language } from '../i18n/messages';
 import { Menu } from './Menu';
+import { PAGES } from './pageText';
 import { SettingsGate } from './SettingsGate';
 
 export function Layout({ language }: { language: Language }) {
@@ -16,8 +17,10 @@ export function Layout({ language }: { language: Language }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = text.title;
-  }, [language, text]);
+    // An advert's page has no fixed title.
+    const page = PAGES[inLanguage(pathname, 'es')];
+    document.title = page?.[language].title ?? `${text.detail.title} · Cuadra`;
+  }, [language, text, pathname]);
 
   return (
     <LanguageContext value={language}>

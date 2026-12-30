@@ -1,5 +1,4 @@
 export const es = {
-  title: 'Cuadra: precios de vivienda en Bogotá',
   otherLanguage: 'English',
   home: {
     heading: 'Arriendo y venta en Bogotá',
