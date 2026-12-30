@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadra: prototipo para teléfono</title>
+<!-- A design mockup, not the site's code: values are written out, after design-tokens.json. ds-allow-hardcode:start -->
+<style>
+:root{--ink:#17222d;--mute:#5b6875;--line:#dce1e6;--bg:#fff;--accent:#1f5f8b;--land:#e9ece8}
+*{box-sizing:border-box}
+html{background:#c9cfd4}
+body{margin:0 auto;max-width:430px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font:15px/1.4 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:0 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+header input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+main{flex:1;position:relative;min-height:0;background:var(--land)}
+svg{display:block;width:100%;height:100%}
+path{stroke:#4a5560;stroke-width:1;vector-effect:non-scaling-stroke;cursor:pointer}
+path.on{stroke:var(--ink);stroke-width:3.5}
+text{font:700 11px system-ui,sans-serif;text-anchor:middle;pointer-events:none;fill:#fff}
+rect{fill:var(--ink);stroke:#fff;pointer-events:none}
+.legend rect{stroke:none}
+.note{position:absolute;left:8px;top:8px;background:#fff4d6;border:1px solid #e6c872;border-radius:6px;padding:2px 8px;font-size:12px}
+section{display:flex;flex-direction:column;min-height:0;border-top:2px solid var(--ink);background:var(--bg)}
+section[data-size=closed]{height:66px}
+section[data-size=half]{height:46%}
+section[data-size=full]{height:calc(100% - 62px)}
+section[data-size=full]~*,body:has(section[data-size=full]) main{display:none}
+.grip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px}
+.grip strong{font-size:14px}
+.tabs{display:flex;gap:4px;padding:0 8px 8px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1}
+section[data-size=closed] .tabs,section[data-size=closed] #pane{display:none}
+#pane{flex:1;overflow:auto;padding:12px}
+h2{font-size:13px;margin:14px 0 6px}
+h2:first-child{margin-top:0}
+input[type=range]{width:100%;height:44px}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px}
+.row span{display:block;color:var(--mute);font-size:13px}
+.big{font-size:24px;font-weight:700}
+.cta{width:100%;background:var(--accent);border-color:var(--accent);color:#fff;margin-top:6px}
+.legend{display:flex;gap:2px;margin-top:10px;font-size:11px}
+.legend div{flex:1;text-align:center}
+.legend svg{height:8px}
+</style>
+<header>
+ <div class="seg" id="op" role="group" aria-label="Operación"><button aria-pressed="true">Arriendo</button><button aria-pressed="false">Venta</button></div>
+ <input placeholder="Barrio o enlace" aria-label="Buscar barrio o pegar un enlace">
+</header>
+<main>
+ <svg id="map" role="group" aria-label="Mapa de localidades con precios inventados"></svg>
+ <div class="note">Prototipo: precios inventados</div>
+</main>
+<section data-size="closed" aria-label="Panel">
+ <div class="grip"><strong id="title" role="status">8.412 casas coinciden</strong>
+  <span class="seg"><button id="less" aria-label="Bajar el panel">▼</button><button id="more" aria-label="Subir el panel">▲</button></span></div>
+ <div class="tabs seg" id="tabs"></div>
+ <div id="pane"></div>
+</section>
+<script src="map-data.js"></script>
+<script>
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const COLORS=['#5b8def','#4cc88a','#f5dc05','#fb821b','#e22d48'];
+const sheet=$('section'),pane=$('#pane'),SIZES=['closed','half','full'];
+const state={sale:false,tab:'filters',zone:null};
+/* invented: dearer towards the north east */
+const zones=MAP.zone.map((z,i)=>{const p=z.rings.reduce((a,b)=>a.length>b.length?a:b);
+ const x=p.reduce((s,q)=>s+q[0],0)/p.length,y=p.reduce((s,q)=>s+q[1],0)/p.length;return{...z,x,y,homes:60+(i*397)%4000,ring:p}});
+const xs=zones.flatMap(z=>z.ring.map(q=>q[0])),ys=zones.flatMap(z=>z.ring.map(q=>q[1]));
+const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+zones.forEach(z=>{z.step=Math.max(0,Math.min(4,Math.floor(((z.x-x0)/(x1-x0)*.6+(y1-z.y)/(y1-y0))*4)))});
+const price=z=>'$'+((state.sale?[210,290,380,520,810]:[1.1,1.5,2.2,3.1,4.6])[z.step]).toLocaleString('es-CO')+' M'+(state.sale?'':' /mes');
+const el=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e};
+function draw(){
+ const svg=$('#map');svg.replaceChildren();svg.setAttribute('viewBox',`${x0-10} ${y0-10} ${x1-x0+20} ${y1-y0+20}`);
+ for(const z of zones){const path=el('path',{d:z.rings.map(r=>'M'+r.join('L')+'Z').join(''),fill:COLORS[z.step],'fill-opacity':.68,tabindex:0,role:'button','aria-label':`${z.name}, ${price(z)}`},svg);
+  if(state.zone===z)path.classList.add('on');
+  path.onclick=()=>open(z);path.onkeydown=e=>{if(e.key==='Enter')open(z)}}
+ /* one label, one number: the count only; the name and price come with a tap */
+ const k=Math.max((x1-x0+20)/($('#map').clientWidth||390),(y1-y0+20)/($('#map').clientHeight||600)),placed=[];
+ for(const z of [...zones].sort((a,b)=>b.homes-a.homes)){
+  if(placed.some(p=>Math.abs(p.x-z.x)<44*k&&Math.abs(p.y-z.y)<22*k))continue;placed.push(z);
+  const label=z.homes.toLocaleString('es-CO'),g=el('g',{transform:`translate(${z.x},${z.y}) scale(${k})`},svg);
+  el('rect',{x:-label.length*3.3-5,y:-9,width:label.length*6.6+10,height:18,rx:9},g);el('text',{y:4},g).textContent=label}
+}
+function open(z){state.zone=z;state.tab='zone';if(sheet.dataset.size==='closed')sheet.dataset.size='half';render()}
+const legend=()=>`<div class="legend">${COLORS.map((c,i)=>`<div><svg preserveAspectRatio="none" viewBox="0 0 1 1" aria-hidden="true"><rect width="1" height="1" style="fill:${c}"/></svg>${(state.sale?['≤ $250 M','$330 M','$450 M','$660 M','más']:['≤ $1,3 M','$1,8 M','$2,6 M','$3,8 M','más'])[i]}</div>`).join('')}</div>`;
+const views={
+ filters:()=>`<h2>Presupuesto máximo</h2><input type="range" aria-label="Presupuesto máximo" value="100">
+  <h2>Habitaciones (mínimo)</h2><div class="seg"><button aria-pressed="true">Todas</button><button aria-pressed="false">2+</button><button aria-pressed="false">3+</button></div>
+  <h2>Estrato</h2><div class="seg">${[1,2,3,4,5,6].map(n=>`<button aria-pressed="false">${n}</button>`).join('')}</div>
+  <h2>Precio</h2><div class="seg"><button aria-pressed="true">Total</button><button aria-pressed="false">Por m²</button></div>${legend()}`,
+ list:()=>[[1.4,45,2,3,'Galerías'],[1.6,58,2,3,'Cedritos'],[1.9,62,3,4,'Modelia'],[2.3,71,3,4,'Salitre']].map(([p,a,b,s,n])=>
+  `<button class="row" data-home="${n}"><b>$${(state.sale?p*180:p).toLocaleString('es-CO')} M${state.sale?'':' /mes'}</b><span>${a} m² · ${b} hab · estrato ${s} · ${n}</span></button>`).join(''),
+ zone:()=>{const z=state.zone;return z?`<h2>${z.name}</h2><div class="big">${price(z)}</div><div>${z.homes.toLocaleString('es-CO')} casas</div>${legend()}<button class="cta" data-tab="list">Ver las casas</button>`:'<p>Toca una zona del mapa.</p>'},
+ home:()=>`<h2>Apartamento en ${state.home}</h2><div class="big">${state.sale?'$290 M':'$1,6 M /mes'}</div><div>${state.sale?'precio de venta':'incluye administración'}</div>
+  <p>58 m² · 2 habitaciones · 1 parqueadero · estrato 3</p><button class="cta">Ver anuncio en Fincaraiz ↗</button><button class="cta">Ver anuncio en Metrocuadrado ↗</button>`};
+function render(){
+ $('#tabs').innerHTML=[['filters','Filtros'],['list','Lista'],['zone','Zona']].map(([v,l])=>`<button data-tab="${v}" aria-pressed="${state.tab===v}">${l}</button>`).join('');
+ pane.innerHTML=views[state.tab]();
+ $('#title').textContent=state.zone&&state.tab==='zone'?`${state.zone.name}: ${price(state.zone)}`:'8.412 casas coinciden';
+ $('#less').disabled=sheet.dataset.size==='closed';$('#more').disabled=sheet.dataset.size==='full';
+ draw()}
+const resize=step=>{sheet.dataset.size=SIZES[SIZES.indexOf(sheet.dataset.size)+step];render()};
+$('#less').onclick=()=>resize(-1);$('#more').onclick=()=>resize(1);
+sheet.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab){state.tab=b.dataset.tab;render()}
+ else if(b.dataset.home){state.home=b.dataset.home;state.tab='home';sheet.dataset.size='full';render()}
+ else if(b.parentElement.classList.contains('seg')&&pane.contains(b)){for(const o of b.parentElement.children)o.setAttribute('aria-pressed',o===b)}});
+$('#op').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.sale=b.textContent==='Venta';for(const o of b.parentElement.children)o.setAttribute('aria-pressed',o===b);render()};
+addEventListener('resize',draw);
+render();
+</script>
+<!-- ds-allow-hardcode:end -->
+</html>

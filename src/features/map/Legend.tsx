@@ -4,7 +4,7 @@ import { useLanguage, useMessages } from '../../i18n/messages';
 
 interface Props {
   title: string;
-  /** The four limits between the steps. */
+  /** The limits between the steps. */
   limits: number[];
   colors: readonly string[];
   release: Release;
@@ -27,11 +27,6 @@ export function Legend({ title, limits, colors, release }: Props) {
   const text = useMessages().map;
   const language = useLanguage();
   const money = (value: number | undefined) => shortMoney(value ?? 0, language);
-  const range = (i: number) => {
-    if (i === 0) return `≤ ${money(limits[0])}`;
-    if (i === colors.length - 1) return `> ${money(limits[i - 1])}`;
-    return `${money(limits[i - 1])} – ${money(limits[i])}`;
-  };
   const date = release.date.toLocaleDateString(language === 'es' ? 'es-CO' : 'en-US', {
     dateStyle: 'long',
     timeZone: 'America/Bogota',
@@ -45,18 +40,24 @@ export function Legend({ title, limits, colors, release }: Props) {
           {text.dataFrom} {date}
         </span>
       </p>
-      <ul>
-        {colors.map((color, i) => (
-          <li key={color}>
-            <Swatch color={color} />
-            {range(i)}
-          </li>
-        ))}
-        <li>
+      <div className="key">
+        {/* One bar; each price stands where its colour gives way to the next. */}
+        <ol className="scale">
+          {colors.map((color, i) => {
+            const limit = limits[i];
+            return (
+              <li key={color}>
+                <Swatch color={color} />
+                {limit !== undefined && <span className="limit">{money(limit)}</span>}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="few">
           <Swatch />
           {text.tooFew(release.minimum)}
-        </li>
-      </ul>
+        </p>
+      </div>
     </section>
   );
 }

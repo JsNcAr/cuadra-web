@@ -48,9 +48,9 @@ test('shows the figures of the area under the pointer', async ({ page }) => {
   await expect(async () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3);
     await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height * 0.3);
-    await expect(page.getByText('Zona Norte')).toBeVisible({ timeout: 500 });
+    await expect(page.locator('.where')).toContainText('Zona Norte', { timeout: 500 });
   }).toPass();
-  await expect(page.getByText('60 casas')).toBeVisible();
+  await expect(page.locator('.where')).toContainText('60 casas');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3);
   await expect(page.getByText('Barrios', { exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'mapa de calles' })).toBeVisible();

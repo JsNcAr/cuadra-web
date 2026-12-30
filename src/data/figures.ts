@@ -90,17 +90,26 @@ export function zoneFigures(file: MapFile): Figures {
 }
 
 /**
- * The four limits between five colour steps: quintiles of the barrios with
- * enough homes. One set for both levels, so a colour always means the same.
+ * The limits between colour steps: quantiles of the barrios with enough homes,
+ * so each colour holds about as many of them. One set for both levels, so a
+ * colour always means the same.
  */
-export function limits(figures: Figures, metric: 'total' | 'perM2', minimum: number): number[] {
+export function limits(
+  figures: Figures,
+  metric: 'total' | 'perM2',
+  minimum: number,
+  steps: number,
+): number[] {
   const values = Object.values(figures.barrio)
     .filter((z) => z.homes >= minimum)
     .map((z) => z[metric])
     .sort((a, b) => a - b);
-  return [0.2, 0.4, 0.6, 0.8].map((q) => values[Math.floor(q * (values.length - 1))] ?? 0);
+  return Array.from(
+    { length: steps - 1 },
+    (_, i) => values[Math.floor(((i + 1) / steps) * (values.length - 1))] ?? 0,
+  );
 }
 
-/** 0 to 4, the colour step of a value. */
+/** From 0, the colour step of a value. */
 export const stepOf = (value: number, between: number[]) =>
   between.filter((limit) => value > limit).length;

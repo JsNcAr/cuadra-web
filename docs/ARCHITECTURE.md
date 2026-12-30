@@ -142,6 +142,18 @@ invented homes, on the maintainer's laptop with Intel graphics, served locally.
   links show them (NWR-12).
 - The base map is refreshed by running its script; it is not kept in git.
 
+## Labels and cards
+
+They are not MapLibre symbols, because of their rules (what stays first, names in
+several lines, cards beside the city).
+
+- `map/labels/layout.ts` places them from the camera, in screen pixels, without
+  the map library, so the rules are tested on the real outlines of the city.
+- Each area has a coarse mask, made when first needed, so "is this point on the
+  area" costs one lookup.
+- `map/labels/Overlay.ts` draws them as page elements in a layer over the canvas,
+  and slides that layer while the map is panned.
+
 ## Needed from cuadra-api
 
 | Requirement | Change |
@@ -155,6 +167,5 @@ invented homes, on the maintainer's laptop with Intel graphics, served locally.
 
 | Point | When |
 |---|---|
-| Label and card rules on MapLibre | With the first map screen |
 | Stations: take them from IDECA or the base map | With the homes level |
 | Speed on a phone, and Safari | Before release |

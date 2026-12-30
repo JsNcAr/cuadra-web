@@ -4,7 +4,6 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
 export type Zones = FeatureCollection<Polygon | MultiPolygon, { code: string; name: string }>;
 
 export interface Release {
-  name: string;
   /** When the portals were last read in full. */
   date: Date;
   /** Fewer homes than this get no price (FR-26). */
@@ -26,12 +25,19 @@ async function json<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function loadRelease(files: string, signal?: AbortSignal): Promise<Release> {
-  const { release } = await json<{ release: string }>(`${files}/latest.json`, signal);
-  const metadata = await json<Metadata>(`${files}/${release}/metadata.json`, signal);
+/** Which release is served now. Everything else is named after it. */
+export async function loadCurrent(files: string, signal?: AbortSignal): Promise<string> {
+  return (await json<{ release: string }>(`${files}/latest.json`, signal)).release;
+}
+
+export async function loadRelease(
+  files: string,
+  name: string,
+  signal?: AbortSignal,
+): Promise<Release> {
+  const metadata = await json<Metadata>(`${files}/${name}/metadata.json`, signal);
   const crawls = Object.values(metadata.stats.last_full_crawl).filter((d) => d !== null);
   return {
-    name: release,
     date: new Date(crawls.sort().at(-1) ?? metadata.built_at),
     minimum: metadata.min_sample,
   };

@@ -42,7 +42,7 @@ it('splits barrios with enough homes into five steps', () => {
       { homes: i ? 10 : 9, total: i * 10, perM2: 0 },
     ]),
   );
-  const between = limits({ localidad: {}, barrio }, 'total', 10);
+  const between = limits({ localidad: {}, barrio }, 'total', 10, 5);
   expect(between).toEqual([20, 40, 60, 80]);
   expect([10, 20, 21, 90].map((v) => stepOf(v, between))).toEqual([0, 0, 1, 4]);
 });

@@ -3,13 +3,13 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { limits, stepOf, type Level } from '../../data/figures';
 import { loadFigures } from '../../data/loadFigures';
 import { zoneName } from '../../data/names';
-import { loadRelease, loadZones } from '../../data/release';
+import { loadCurrent, loadRelease, loadZones } from '../../data/release';
 import { useSettings } from '../../app/settingsContext';
 import { useLanguage, useMessages } from '../../i18n/messages';
 import { SCALES } from '../../map/colors';
 import type { ViewLevel } from '../../map/levels';
 import { Choice } from './Choice';
-import { describe } from './describe';
+import { captions, describe } from './describe';
 import { Legend } from './Legend';
 import { useViewState } from './useViewState';
 
@@ -27,11 +27,18 @@ export function MapPage() {
   const [unsupported, setUnsupported] = useState(false);
 
   // Release files never change under their name; only which one is current does.
-  const release = useQuery({
-    queryKey: ['release', filesUrl],
-    queryFn: ({ signal }) => loadRelease(filesUrl, signal),
+  const current = useQuery({
+    queryKey: ['current', filesUrl],
+    queryFn: ({ signal }) => loadCurrent(filesUrl, signal),
   });
-  const name = release.data?.name;
+  const name = current.data;
+  // The figures and outlines do not wait for this one.
+  const release = useQuery({
+    queryKey: ['release', name],
+    queryFn: ({ signal }) => loadRelease(filesUrl, name ?? '', signal),
+    enabled: !!name,
+    staleTime: Infinity,
+  });
   const zones = useQuery({
     queryKey: ['zones', name],
     queryFn: ({ signal }) => loadZones(filesUrl, name ?? '', signal),
@@ -47,11 +54,11 @@ export function MapPage() {
 
   const minimum = release.data?.minimum ?? 0;
   const between = useMemo(
-    () => (figures.data ? limits(figures.data, metric, minimum) : []),
-    [figures.data, metric, minimum],
+    () => (figures.data ? limits(figures.data, metric, minimum, SCALES[scale].length) : []),
+    [figures.data, metric, minimum, scale],
   );
-  const areas = useMemo(() => {
-    if (!zones.data || !figures.data) return null;
+  const content = useMemo(() => {
+    if (!zones.data || !figures.data || !minimum) return null;
     const steps = (level: Level) =>
       Object.fromEntries(
         Object.entries(figures.data[level]).map(([code, zone]) => [
@@ -62,10 +69,13 @@ export function MapPage() {
     return {
       zones: zones.data,
       steps: { localidad: steps('localidad'), barrio: steps('barrio') },
+      captions: captions(zones.data, figures.data, { metric, minimum }, language),
+      colors: SCALES[scale],
     };
-  }, [zones.data, figures.data, metric, minimum, between]);
+  }, [zones.data, figures.data, metric, minimum, between, language, scale]);
 
-  const failed = release.isError || zones.isError || figures.isError;
+  const queries = [current, release, zones, figures];
+  const failed = queries.some((query) => query.isError);
   // An area of the level left behind by zooming is not under the pointer any more.
   const area =
     hovered && (hovered.level === 'localidad') === (view === 'localidad') ? hovered : null;
@@ -85,8 +95,8 @@ export function MapPage() {
           <MapView
             basemap={basemapUrl}
             language={language}
-            areas={areas}
-            colors={SCALES[scale]}
+            content={content}
+            texts={text.controls}
             view={setView}
             hover={setHovered}
             baseFailed={() => {
@@ -145,7 +155,7 @@ export function MapPage() {
             type="button"
             className="button"
             onClick={() => {
-              for (const query of [release, zones, figures]) {
+              for (const query of queries) {
                 if (query.isError) void query.refetch();
               }
             }}
@@ -154,7 +164,7 @@ export function MapPage() {
           </button>
         </div>
       ) : (
-        !areas && (
+        !content && (
           <p role="status" className="panel middle">
             {text.loading}
           </p>

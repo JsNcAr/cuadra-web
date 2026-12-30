@@ -27,7 +27,9 @@ npm run serve      # build, then serve with Caddy (needs Docker) on :4310
 ## Settings
 
 `config.json`, beside the built files, holds where the API, the release files
-and the base map are. Change it on the server; no rebuild is needed.
+and the base map are. Change it on the server; no rebuild is needed. The page
+asks for `/files/latest.json` early (`index.html`); with `filesUrl` elsewhere,
+that request is only wasted.
 
 ## Documents
 

@@ -25,6 +25,13 @@ export const es = {
     dataFrom: 'Datos del',
     tooFew: (minimum: number) => `menos de ${minimum}`,
     levels: { localidad: 'Localidades', barrio: 'Barrios', homes: 'Casas' },
+    controls: {
+      zoomIn: 'Acercar',
+      zoomOut: 'Alejar',
+      wholeCity: 'Ver toda la ciudad',
+      enterFullscreen: 'Pantalla completa',
+      exitFullscreen: 'Salir de pantalla completa',
+    },
     loading: 'Cargando precios…',
     failed: 'No pudimos cargar los precios.',
     baseFailed: 'No pudimos cargar el mapa de calles.',

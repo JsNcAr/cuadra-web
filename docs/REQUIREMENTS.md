@@ -61,7 +61,7 @@ browser, over a map file in each release (API FR-51).
 | WR-51 | With a budget set, colour areas by how many homes fit it | Must | Colours follow the counts |
 | WR-52 | Show on every area how many homes match the filters; clicking it zooms in | Must | Every area in view shows its count or is reachable by zooming, and the numbers add up to WR-10 |
 | WR-53 | Close up, show each home as a point labelled with its price, grouping points that overlap | Must | Every matching home is reachable |
-| WR-54 | A five-step colour scale, from blue through green, yellow and orange to red, with a blue-to-red scale the user can choose instead; each range is written in the legend and the value shown on hover | Must | Neighbouring steps, as blended on the see-through map, pass colour difference checks with and without colour blindness |
+| WR-54 | A nine-step colour scale, shown as one bar, from blue through green, yellow and orange to red, with a blue-to-red scale the user can choose instead; each range is written in the legend and the value shown on hover | Must | Neighbouring steps, as blended on the see-through map, pass colour difference checks with and without colour blindness |
 | WR-31 | Show areas with fewer than 10 homes as "not enough data" in price colouring, never as cheap, and mark figures from 10 to 29 homes as approximate | Must | A blank area has its own pattern and legend entry; approximate figures carry a ≈ explained in the legend |
 | WR-55 | A calm vector base map of Bogotá, with streets, parks and names visible through see-through area colours | Must | Streets and parks can be followed under every colour at every zoom level |
 | WR-56 | Change filters without reloading the map or losing the position | Must | The view stays after a filter change |

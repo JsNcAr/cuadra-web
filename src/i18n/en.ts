@@ -27,6 +27,13 @@ export const en: Messages = {
     dataFrom: 'Data from',
     tooFew: (minimum: number) => `fewer than ${minimum}`,
     levels: { localidad: 'Localidades', barrio: 'Barrios', homes: 'Homes' },
+    controls: {
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      wholeCity: 'Show the whole city',
+      enterFullscreen: 'Full screen',
+      exitFullscreen: 'Leave full screen',
+    },
     loading: 'Loading prices…',
     failed: 'We could not load the prices.',
     baseFailed: 'We could not load the street map.',

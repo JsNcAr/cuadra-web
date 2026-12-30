@@ -1,4 +1,7 @@
 import type { Figures, Level, Operation } from '../../data/figures';
+import { zoneName } from '../../data/names';
+import type { Zones } from '../../data/release';
+import type { Captions } from '../../map/PriceMap';
 import { count, shortMoney } from '../../i18n/format';
 import type { Language, Messages } from '../../i18n/messages';
 
@@ -22,4 +25,30 @@ export function describe(
     price = `${about}${shortMoney(zone[choice.metric], language)}${unit}`;
   }
   return { price, homes: `${count(homes, language)} ${homes === 1 ? text.home : text.homes}` };
+}
+
+/** What is written on each area: its name, how many homes and, if enough, the price. */
+export function captions(
+  zones: Record<Level, Zones>,
+  figures: Figures,
+  choice: { metric: 'total' | 'perM2'; minimum: number },
+  language: Language,
+): Captions {
+  const level = (name: Level) =>
+    Object.fromEntries(
+      zones[name].features.map(({ properties: { code, name: raw } }) => {
+        const zone = figures[name][code];
+        const homes = zone?.homes ?? 0;
+        const about = homes < SOLID ? '≈ ' : '';
+        const price =
+          zone && homes >= choice.minimum
+            ? `${about}${shortMoney(zone[choice.metric], language)}`
+            : null;
+        return [
+          code,
+          { name: zoneName(name, code, raw), homes, count: count(homes, language), price },
+        ];
+      }),
+    );
+  return { localidad: level('localidad'), barrio: level('barrio') };
 }

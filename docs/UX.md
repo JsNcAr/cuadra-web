@@ -46,13 +46,14 @@ From 1280 px:
 - **Where**: the level and the barrio under the centre.
 - **Options**: price total or per m², and which colour scale.
 - **Zoom**: in, out, whole city, full screen.
-- **Legend**: what the colours mean, the five ranges, "menos de 10", what "≈"
+- **Legend**: what the colours mean, the colour bar, "menos de 10", what "≈"
   and the dark number mean, the data's date **(new)** and attribution. One row,
   to leave the map its height.
 - Both panels collapse **(new)**. Menu links to the information pages sit in the
   bar **(new)**.
 
-Below 800 px **(new; the prototype only shrinks)**: the map fills the screen, the
+Below 800 px (accepted as a basis, 2026-12-29:
+[prototype/phone.html](prototype/phone.html)): the map fills the screen, the
 bar keeps rent/sale and search, and filters, list and detail share a bottom sheet
 with three heights: closed (shows the match count), half and full. No cards with
 arrows: a tap on a zone shows its name and price.
@@ -94,19 +95,23 @@ name and price, joined to its count by an arrow. Cards never cover the city or a
 control. Without room there is no card, and the name shows on hover. Cards and
 arrows move with the map (WR-61; the prototype hides the arrows while moving).
 
+The base map's own names of places are left out, so only the data's areas are
+named. While the map is panned, labels slide with it and are placed anew every
+120 ms, so one may pass under a control for a moment.
+
 ### Colour
 
-| Step | Default | Blue to red |
-|---|---|---|
-| 1, lowest | `#5b8def` | `#4475b4` |
-| 2 | `#4cc88a` | `#87c3e5` |
-| 3 | `#f5dc05` | `#ffee93` |
-| 4 | `#fb821b` | `#fd8d59` |
-| 5, highest | `#e22d48` | `#d72e26` |
+Nine steps, from blue through green, yellow and orange to red, or a blue to red
+scale (values in `src/map/colors.ts`). With five, 18 of the 28 pairs of
+neighbouring localidades shared a colour in monthly rent; with nine, 10 do, and
+more steps did not lower it. The legend is one bar with the price under each
+change of colour.
+
+Localidades are separated by a thin dark line with a white edge, over the streets.
 
 - Fill opacity is 0.68, and 0.27 at the homes level. No opacity control. The fill
   sits under the streets, so streets and names stay readable.
-- As blended over streets and blocks, every pair of steps passes a colour
+- As blended over streets and blocks, every pair of neighbouring steps passes a colour
   difference check, with normal vision and simulated colour blindness.
 - Fewer than 10 homes: grey hatching. From 10 to 29: the figure carries "≈".
 - **Ranges (new):** fixed for each operation and price type, set from all barrios
@@ -180,6 +185,4 @@ Every loading state ends in content or a message (NWR-14).
 
 | Point | To settle in |
 |---|---|
-| Colours re-checked over the street base map | First map screen |
-| Phone layout | A prototype before building it |
 | Typeface and visual identity | Before building |

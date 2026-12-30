@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Zones } from '../../data/release';
 import type { Language } from '../../i18n/messages';
-import { PriceMap, type PriceMapEvents, type Steps } from '../../map/PriceMap';
+import { PriceMap, type Content, type ControlTexts, type PriceMapEvents } from '../../map/PriceMap';
 
 interface Props extends PriceMapEvents {
   basemap: string;
   language: Language;
-  areas: { zones: Record<'localidad' | 'barrio', Zones>; steps: Steps } | null;
-  colors: readonly string[];
+  content: Content | null;
+  texts: ControlTexts;
   unsupported: () => void;
 }
 
 /** Keeps one map alive and hands it what changes. Loaded after the page shows. */
-export default function MapView({ basemap, language, areas, colors, ...events }: Props) {
+export default function MapView({ basemap, language, content, texts, ...events }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<PriceMap | null>(null);
   const latest = useRef(events);
@@ -25,7 +24,7 @@ export default function MapView({ basemap, language, areas, colors, ...events }:
     if (!container.current) return;
     let created: PriceMap;
     try {
-      created = new PriceMap(container.current, basemap, language, {
+      created = new PriceMap(container.current, basemap, language, texts, {
         view: (level) => {
           latest.current.view(level);
         },
@@ -45,11 +44,11 @@ export default function MapView({ basemap, language, areas, colors, ...events }:
       created.remove();
       setMap(null);
     };
-  }, [basemap, language]);
+  }, [basemap, language, texts]);
 
   useEffect(() => {
-    if (map && areas) void map.show(areas.zones, areas.steps, colors);
-  }, [map, areas, colors]);
+    if (map && content) void map.show(content);
+  }, [map, content]);
 
   return <div className="map" ref={container} />;
 }

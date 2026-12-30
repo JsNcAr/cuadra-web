@@ -102,6 +102,36 @@ the API stopped.
 | W4 | FR-47; listing, history and market endpoints |
 | W6 | The API deployed, and its Caddy template serving the website |
 
+## To test later
+
+### Fewer small counts on the barrio map (spacing rule)
+
+**Why:** most barrios with rent data have under 10 homes (434 of 661 in release
+`bogota-2026-12-r2`), and their counts crowd the map and cost drawing time.
+
+**Rule to try:** a barrio with fewer than 10 homes shows its count only where it
+has clear space around it, at every zoom level. No zoom cut-off, so nothing
+appears all at once. Barrios with a price are not affected, and the hidden homes
+still count in the localidad totals (WR-52: reachable by zooming).
+
+**Measured so far**, labels on a 1920 px screen with 28 px of clear space:
+
+| Zoom, times the city view | 3 | 4 | 5 | 7 |
+|---|---|---|---|---|
+| Without the rule | 324 | 270 | 233 | 155 |
+| With it | 183 | 169 | 162 | 127 |
+
+**Steps**
+
+1. Add the clearance to the barrio placement in `src/map/labels/layout.ts`,
+   behind a setting, so both can be compared.
+2. Try 16 and 28 px at 1280 and 1920 px.
+3. Measure frames per second while dragging at the barrio level, in Chrome and
+   Firefox, with and without it (not measured yet).
+4. Check that the label tests pass and decide by looking at both.
+
+**Keep it if** the map reads better and no barrio with a price is lost.
+
 ## What can slip
 
 WR-06, WR-07, WR-08, WR-14, WR-24, WR-25, WR-34, WR-43, WR-57, NWR-06, NWR-09,
