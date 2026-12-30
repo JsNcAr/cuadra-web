@@ -152,6 +152,9 @@ several lines, cards beside the city).
 
 - `map/labels/layout.ts` places them from the camera, in screen pixels, without
   the map library, so the rules are tested on the real outlines of the city.
+- The middle of each localidad is worked out once, from its outline and barrios,
+  into `map/labels/centres.ts`. After a change of boundaries, run
+  `scripts/label-centres.mjs`.
 - Each area has a coarse mask, made when first needed, so "is this point on the
   area" costs one lookup.
 - `map/labels/Overlay.ts` draws them as page elements in a layer over the canvas,

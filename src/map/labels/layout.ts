@@ -2,7 +2,7 @@
  * Where labels and cards go for one view (docs/UX.md, "Labels" and "Cards").
  * Pure: the map gives it the camera, it gives back screen positions.
  */
-import { overlaps, type Box, type Shape } from './geometry';
+import { overlaps, type Box, type Point, type Shape } from './geometry';
 
 export type LabelLevel = 'localidad' | 'barrio' | 'homes';
 
@@ -13,6 +13,8 @@ export interface Area {
   count: string;
   price: string | null;
   homes: number;
+  /** Where the label should stand, in mercator units. */
+  centre?: Point | undefined;
 }
 
 export interface View {
@@ -64,6 +66,15 @@ const TIERS: [size: number, price: boolean][] = [
   [10.5, false],
   [9.5, false],
 ];
+/** How much of a localidad's label must be on it: nearly all, or else most, or at least over half. */
+const INSIDE = [0.9, 0.7, 0.55] as const;
+/** Small steps around the centre, in pixels, nearest first. */
+const NUDGES: Point[] = [0, 8, 16, 24]
+  .flatMap((x) =>
+    [0, 8, 16].flatMap((y) => [-1, 1].flatMap((i) => [-1, 1].map((j) => [i * x, j * y] as const))),
+  )
+  .filter((p, i, all) => all.findIndex((q) => q[0] === p[0] && q[1] === p[1]) === i)
+  .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
 function sizeOf(lines: Line[], size: number, measure: Measure): [number, number] {
   const widths = lines.map((l) =>
@@ -88,14 +99,15 @@ interface Spot {
 }
 
 /**
- * The best anchor for these lines: the count on its own area, most of the rest
- * too, on screen and touching nothing placed before.
+ * The first of the anchors where these lines fit: the count on its own area,
+ * at least `inside` of the whole too, on screen and touching nothing placed before.
  */
 function seat(
   area: Area,
   lines: Line[],
   size: number,
   anchors: Area['shape']['anchors'],
+  inside: number,
   view: View,
   taken: Box[],
   measure: Measure,
@@ -105,8 +117,6 @@ function seat(
   const pill = pillWidth(area.count, size, measure);
   const own = (x: number, y: number) =>
     area.shape.contains((x - view.x) / view.scale, (y - view.y) / view.scale);
-  let best: Spot | null = null;
-  let bestScore = 0;
 
   for (const anchor of anchors) {
     const x = anchor.x * view.scale + view.x;
@@ -120,22 +130,15 @@ function seat(
     if (!own(x, countY) || !own(x - pill / 2 + 4, countY) || !own(x + pill / 2 - 4, countY))
       continue;
     if (taken.some((other) => overlaps(found, other))) continue;
-    let inside = 0;
+    let within = 0;
     for (let i = 0; i < 5; i++) {
       for (let j = 0; j < 4; j++) {
-        if (own(found[0] + (w * (i + 0.5)) / 5, found[1] + (h * (j + 0.5)) / 4)) inside++;
+        if (own(found[0] + (w * (i + 0.5)) / 5, found[1] + (h * (j + 0.5)) / 4)) within++;
       }
     }
-    const share = inside / 20;
-    if (share < 0.55) continue;
-    const score = share + (anchor.room * view.scale) / 400;
-    if (score > bestScore) {
-      bestScore = score;
-      best = { x, y, box: found, anchor };
-      if (share > 0.92) break;
-    }
+    if (within / 20 >= inside) return { x, y, box: found, anchor };
   }
-  return best;
+  return null;
 }
 
 /** Keeps each label where it was, from one view to the next, while it fits. */
@@ -202,7 +205,7 @@ export class Layout {
         continue;
       }
       // No room for the name: the count stays on the area, and a card may name it.
-      const spot = seat(area, [count], 10.5, anchors, view, taken, this.measure);
+      const spot = seat(area, [count], 10.5, anchors, INSIDE[1], view, taken, this.measure);
       if (spot) {
         labels.push({ code: area.shape.code, size: 10.5, lines: [count], box: spot.box });
         taken.push(spot.box);
@@ -221,6 +224,10 @@ export class Layout {
     return { labels, cards };
   }
 
+  /**
+   * A label that is on its area comes before a fuller one that spills over, and
+   * one in the middle before one off to a side.
+   */
   private named(
     area: Area,
     anchors: Area['shape']['anchors'],
@@ -228,20 +235,34 @@ export class Layout {
     view: View,
     taken: Box[],
   ) {
-    for (const [size, withPrice] of TIERS) {
-      if (withPrice && !area.price) continue;
-      for (const name of area.names) {
-        const lines: Line[] = name.map((text) => ({ kind: 'name', text }));
-        if (withPrice && area.price) lines.push({ kind: 'price', text: area.price });
-        lines.push({ kind: 'count', text: area.count });
-        const spot =
-          (old && seat(area, lines, size, [old], view, taken, this.measure)) ??
-          seat(area, lines, size, anchors, view, taken, this.measure);
-        if (spot) {
-          return {
-            label: { code: area.shape.code, size, lines, box: spot.box },
-            anchor: spot.anchor,
-          };
+    const { centre } = area;
+    const middle =
+      centre && this.onScreen({ x: centre[0], y: centre[1] }, view)
+        ? NUDGES.map(([dx, dy]) => ({
+            x: centre[0] + dx / view.scale,
+            y: centre[1] + dy / view.scale,
+            room: 0,
+          }))
+        : [];
+    // Elsewhere: where it was, so that it does not jump about, then the roomiest.
+    const elsewhere = old ? [old, ...anchors] : anchors;
+
+    for (const inside of INSIDE) {
+      for (const spots of [middle, elsewhere]) {
+        for (const [size, withPrice] of TIERS) {
+          if (withPrice && !area.price) continue;
+          for (const name of area.names) {
+            const lines: Line[] = name.map((text) => ({ kind: 'name', text }));
+            if (withPrice && area.price) lines.push({ kind: 'price', text: area.price });
+            lines.push({ kind: 'count', text: area.count });
+            const spot = seat(area, lines, size, spots, inside, view, taken, this.measure);
+            if (spot) {
+              return {
+                label: { code: area.shape.code, size, lines, box: spot.box },
+                anchor: spot.anchor,
+              };
+            }
+          }
         }
       }
     }

@@ -5,6 +5,7 @@ import { Protocol } from 'pmtiles';
 import type { Zones } from '../data/release';
 import type { Language } from '../i18n/messages';
 import { FILL_OPACITY, HOMES_OPACITY } from './colors';
+import { CENTRES } from './labels/centres';
 import { mercator, Shape, type Box } from './labels/geometry';
 import { Layout, type Area, type View } from './labels/layout';
 import { nameLayouts } from './labels/names';
@@ -211,12 +212,14 @@ export class PriceMap {
     const captions = this.content.captions[level];
     return shapes.map((shape) => {
       const caption = captions[shape.code];
+      const centre = level === 'localidad' ? CENTRES[shape.code] : undefined;
       return {
         shape,
         names: nameLayouts(caption?.name ?? ''),
         count: caption?.count ?? '',
         price: caption?.price ?? null,
         homes: caption?.homes ?? 0,
+        centre: centre && mercator(...centre),
       };
     });
   }

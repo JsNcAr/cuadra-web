@@ -196,3 +196,25 @@ it('masks holes and tells inside from outside', () => {
   ]);
   expect(ring.anchors.every((a) => ring.contains(a.x, a.y))).toBe(true);
 });
+
+it('puts a label at the centre given for its area, not where there is most room', () => {
+  // A long area: the roomiest part is anywhere along it, the centre near one end.
+  const shape = new Shape('a', [
+    [
+      [0, 0],
+      [800, 0],
+      [800, 200],
+      [0, 200],
+    ],
+  ]);
+  const area = { shape, names: [['Nombre']], count: '12', price: null, homes: 12 };
+  const view = { width: 1000, height: 400, scale: 1, x: 100, y: 100 };
+  const { labels } = new Layout(measure).run(
+    'localidad',
+    [{ ...area, centre: [650, 80] }],
+    view,
+    [],
+  );
+  const [left, top, right, bottom] = labels[0]?.box ?? [0, 0, 0, 0];
+  expect([(left + right) / 2, (top + bottom) / 2]).toEqual([750, 180]);
+});

@@ -86,8 +86,11 @@ and a button to see its homes.
 - Order of what stays: count (dark pill), then name, then price.
 - Text shrinks from 12 to 9.5 px and long names shorten ("C. Bolívar",
   "Candelaria") before anything is dropped.
-- A localidad keeps its label in the same place from one view to the next while
-  it fits.
+- A localidad's label stands in the middle of its built-up part. A label that is
+  on its area comes before a fuller one that spills over, so the price goes
+  before the label leaves the middle.
+- With the middle off screen, a localidad keeps its label where it was while it
+  fits.
 - A barrio shows what fits of name, price and count; often only the count.
 
 ### Cards
