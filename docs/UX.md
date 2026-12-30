@@ -55,8 +55,10 @@ From 1280 px:
 Below 800 px (accepted as a basis, 2026-12-29:
 [prototype/phone.html](prototype/phone.html)): the map fills the screen, the
 bar keeps rent/sale and search, and filters, list and detail share a bottom sheet
-with three heights: closed (shows the match count), half and full. No cards with
-arrows: a tap on a zone shows its name and price.
+with three heights: closed (shows the match count), half and full, moved with
+two buttons. While the sheet is open the map keeps only the colour bar. No cards
+with arrows: a tap on a zone opens a "Zona" tab with its name, price and count,
+and a button to see its homes.
 
 ## Main tasks
 
@@ -135,10 +137,15 @@ at the city's edge and cannot zoom out past the city view. Speed: NWR-16.
 | Stratum | 1 to 6, several at once |
 | TransMilenio | Any, 500 m, 1 km |
 | Amenities, pets **(new)** | Checkboxes under "Más filtros" |
-| Barrios | The search box; chosen barrios show as removable tags **(new)** |
+| Barrios | The search box; the map moves to what is chosen; chosen barrios show as removable tags **(new)** |
 | Include past adverts **(new)** | Off by default |
 
-Changes apply at once, with the match count below and "Quitar filtros".
+Changes apply at once, with the match count above and "Quitar filtros". The
+count covers homes with a place on the map, so the counts on the areas add up to
+it; a line says how many matching homes have none.
+
+With a budget or price range, colour says how many homes fit. Those steps are
+taken from the current result, separately for localidades and barrios.
 
 **List (new):** the homes in view at every level, not zones. Each row: monthly
 cost or price, area, rooms, stratum, barrio. Order: lowest price (default),

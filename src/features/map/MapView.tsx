@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../../i18n/messages';
-import { PriceMap, type Content, type ControlTexts, type PriceMapEvents } from '../../map/PriceMap';
+import {
+  PriceMap,
+  type Content,
+  type ControlTexts,
+  type Position,
+  type PriceMapEvents,
+} from '../../map/PriceMap';
 
 interface Props extends PriceMapEvents {
   basemap: string;
@@ -8,13 +14,26 @@ interface Props extends PriceMapEvents {
   content: Content | null;
   texts: ControlTexts;
   unsupported: () => void;
+  /** Where to open; later changes are ignored. */
+  start: Position | null;
+  /** Places to move to; a new object moves again. */
+  focus: { places: string[] } | null;
 }
 
 /** Keeps one map alive and hands it what changes. Loaded after the page shows. */
-export default function MapView({ basemap, language, content, texts, ...events }: Props) {
+export default function MapView({
+  basemap,
+  language,
+  content,
+  texts,
+  start,
+  focus,
+  ...events
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<PriceMap | null>(null);
   const latest = useRef(events);
+  const [opening] = useState(start);
 
   useEffect(() => {
     latest.current = events;
@@ -24,17 +43,28 @@ export default function MapView({ basemap, language, content, texts, ...events }
     if (!container.current) return;
     let created: PriceMap;
     try {
-      created = new PriceMap(container.current, basemap, language, texts, {
-        view: (level) => {
-          latest.current.view(level);
+      created = new PriceMap(
+        container.current,
+        basemap,
+        language,
+        texts,
+        {
+          view: (level) => {
+            latest.current.view(level);
+          },
+          hover: (area) => {
+            latest.current.hover(area);
+          },
+          baseFailed: () => {
+            latest.current.baseFailed();
+          },
+          moved: (bounds, position) => {
+            latest.current.moved(bounds, position);
+          },
+          picked: (area) => latest.current.picked(area),
         },
-        hover: (area) => {
-          latest.current.hover(area);
-        },
-        baseFailed: () => {
-          latest.current.baseFailed();
-        },
-      });
+        opening,
+      );
     } catch {
       latest.current.unsupported(); // no WebGL
       return;
@@ -44,11 +74,15 @@ export default function MapView({ basemap, language, content, texts, ...events }
       created.remove();
       setMap(null);
     };
-  }, [basemap, language, texts]);
+  }, [basemap, language, texts, opening]);
 
   useEffect(() => {
     if (map && content) void map.show(content);
   }, [map, content]);
+
+  useEffect(() => {
+    if (map && focus) void map.focus(focus.places);
+  }, [map, focus]);
 
   return <div className="map" ref={container} />;
 }

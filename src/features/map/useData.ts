@@ -1,0 +1,83 @@
+/** The release files and what the worker makes of them. */
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useSettings } from '../../app/settingsContext';
+import { askList, askPlaces, askSummary } from '../../data/client';
+import type { Operation } from '../../data/figures';
+import { NO_FILTERS, type Filters } from '../../data/filters';
+import type { Bounds, Order } from '../../data/query';
+import { loadCurrent, loadRelease, loadZones } from '../../data/release';
+
+export function useData(operation: Operation, filters: Filters) {
+  const { filesUrl } = useSettings();
+  // Release files never change under their name; only which one is current does.
+  const current = useQuery({
+    queryKey: ['current', filesUrl],
+    queryFn: ({ signal }) => loadCurrent(filesUrl, signal),
+  });
+  const name = current.data;
+  const file = name ? `${filesUrl}/${name}/map_${operation}.json` : null;
+  const release = useQuery({
+    queryKey: ['release', name],
+    queryFn: ({ signal }) => loadRelease(filesUrl, name ?? '', signal),
+    enabled: !!name,
+    staleTime: Infinity,
+  });
+  const zones = useQuery({
+    queryKey: ['zones', name],
+    queryFn: ({ signal }) => loadZones(filesUrl, name ?? '', signal),
+    enabled: !!name,
+    staleTime: Infinity,
+  });
+  // Unfiltered: the colour ranges come from here and stay under any filter.
+  const base = useQuery({
+    queryKey: ['summary', file, NO_FILTERS],
+    queryFn: () => askSummary(file ?? '', NO_FILTERS),
+    enabled: !!file,
+    staleTime: Infinity,
+  });
+  const found = useQuery({
+    queryKey: ['summary', file, filters],
+    queryFn: () => askSummary(file ?? '', filters),
+    enabled: !!file,
+    staleTime: Infinity,
+    // The last answer stays on screen while the next is worked out.
+    placeholderData: keepPreviousData,
+  });
+  const places = useQuery({
+    queryKey: ['places', file],
+    queryFn: () => askPlaces(file ?? ''),
+    enabled: !!file,
+    staleTime: Infinity,
+  });
+
+  const queries = [current, release, zones, base, found, places];
+  return {
+    file,
+    release: release.data,
+    zones: zones.data,
+    base: base.data,
+    summary: found.data,
+    places: places.data,
+    failed: queries.some((q) => q.isError),
+    retry: () => {
+      for (const query of queries) if (query.isError) void query.refetch();
+    },
+  };
+}
+
+export function useHomes(
+  file: string | null,
+  filters: Filters,
+  bounds: Bounds | null,
+  order: Order,
+  limit: number,
+) {
+  return useQuery({
+    queryKey: ['list', file, filters, bounds, order, limit],
+    queryFn: () => askList(file ?? '', filters, bounds ?? [0, 0, 0, 0], order, limit),
+    enabled: !!file && !!bounds,
+    // Every pan is a new view; there is nothing to keep.
+    gcTime: 10_000,
+    placeholderData: keepPreviousData,
+  });
+}

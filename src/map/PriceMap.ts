@@ -34,6 +34,8 @@ export interface Caption {
   homes: number;
   count: string;
   price: string | null;
+  /** What a card says under the name. */
+  card: string;
 }
 export type Captions = Record<(typeof LEVELS)[number], Record<string, Caption>>;
 
@@ -53,8 +55,18 @@ export interface ControlTexts {
   exitFullscreen: string;
 }
 
+export interface Position {
+  zoom: number;
+  latitude: number;
+  longitude: number;
+}
+
 export interface PriceMapEvents {
   view: (level: ViewLevel) => void;
+  /** After a move: what is in view, and the position, or null for the whole city. */
+  moved: (bounds: [number, number, number, number], position: Position | null) => void;
+  /** An area was clicked. True when the page takes it, so the map stays put. */
+  picked: (area: { level: 'localidad' | 'barrio'; code: string }) => boolean;
   hover: (area: { level: 'localidad' | 'barrio'; code: string } | null) => void;
   baseFailed: () => void;
 }
@@ -86,19 +98,24 @@ export class PriceMap {
   private placed: { view: View; controls: string; at: number } | null = null;
   private readonly events: PriceMapEvents;
 
+  private seen = '';
+  private at: Position | null = null;
+
   constructor(
     container: HTMLElement,
     basemap: string,
     language: Language,
     texts: ControlTexts,
     events: PriceMapEvents,
+    start: Position | null,
   ) {
     this.events = events;
     this.map = new maplibregl.Map({
       container,
       style: baseStyle(new URL(basemap, location.href).href, language),
-      bounds: CITY,
-      fitBoundsOptions: FIT,
+      ...(start
+        ? { center: [start.longitude, start.latitude], zoom: start.zoom }
+        : { bounds: CITY, fitBoundsOptions: FIT }),
       // Wide enough that a wide window can still show the whole city.
       maxBounds: [
         [-75.1, 4.1],
@@ -143,6 +160,7 @@ export class PriceMap {
       void this.map.once('style.load', () => {
         this.addAreas();
         resolve();
+        this.report();
       });
     });
     this.map.on('zoom', () => {
@@ -154,6 +172,7 @@ export class PriceMap {
     });
     this.map.on('moveend', () => {
       this.redraw();
+      this.report();
     });
     this.map.on('resize', () => {
       this.redraw();
@@ -247,7 +266,7 @@ export class PriceMap {
     for (const [code, caption] of Object.entries(captions.localidad)) {
       texts.set(code, {
         name: caption.name,
-        price: caption.price ?? caption.count,
+        price: caption.card,
         color: colors[steps.localidad[code] ?? -1] ?? null,
       });
     }
@@ -267,6 +286,33 @@ export class PriceMap {
         box.bottom - origin.top,
       ];
     });
+  }
+
+  private report(): void {
+    const bounds = this.map.getBounds();
+    this.events.moved(
+      [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()],
+      this.position(),
+    );
+  }
+
+  /** Null for the whole city. */
+  private position(): Position | null {
+    const center = this.map.getCenter();
+    const zoom = this.map.getZoom();
+    // A change of size moves neither, and is no reason to write a position.
+    const view = `${zoom} ${center.lng} ${center.lat}`;
+    if (view === this.seen) return this.at;
+    this.seen = view;
+    const city = this.map.cameraForBounds(CITY, FIT);
+    const at = city?.center && maplibregl.LngLat.convert(city.center);
+    const whole =
+      at &&
+      Math.abs(zoom - (city.zoom ?? 0)) < 0.01 &&
+      Math.abs(center.lng - at.lng) < 0.002 &&
+      Math.abs(center.lat - at.lat) < 0.002;
+    this.at = whole ? null : { zoom, latitude: center.lat, longitude: center.lng };
+    return this.at;
   }
 
   private level(): ViewLevel {
@@ -338,7 +384,7 @@ export class PriceMap {
         });
         map.on('click', layer, (event) => {
           const code = event.features?.[0]?.properties.code as string | undefined;
-          if (code) this.zoomTo(level, code);
+          if (code && !this.events.picked({ level, code })) this.zoomTo(level, code);
         });
       }
     }
@@ -395,19 +441,56 @@ export class PriceMap {
     }
   }
 
-  private zoomTo(level: 'localidad' | 'barrio', code: string): void {
-    const feature = this.content?.zones[level].features.find((f) => f.properties.code === code);
-    if (!feature) return;
-    const bounds = new maplibregl.LngLatBounds();
-    const { geometry } = feature;
-    const rings = geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
-    for (const ring of rings) for (const [x = 0, y = 0] of ring) bounds.extend([x, y]);
+  /**
+   * Moves to show the chosen places (ids as in the filters). One place is shown at
+   * the barrio level; homes have no dots of their own to go further for.
+   */
+  async focus(places: string[]): Promise<void> {
+    await this.loaded;
+    const bounds = this.boundsOf(
+      places.map((id) =>
+        id.startsWith('l')
+          ? { level: 'localidad', code: id.slice(1) }
+          : { level: 'barrio', code: id },
+      ),
+    );
+    if (!bounds) return;
+    this.easeTo(bounds, places.length > 1 ? 0 : BARRIOS_FROM + 0.1, HOMES_FROM - 0.1);
+  }
+
+  private zoomTo(level: (typeof LEVELS)[number], code: string): void {
+    const bounds = this.boundsOf([{ level, code }]);
+    if (!bounds) return;
     // Far enough in to reach the next level, and for a localidad no further:
     // a small one would otherwise jump past its barrios.
-    const next = this.cityZoom + (level === 'localidad' ? BARRIOS_FROM : HOMES_FROM) + 0.1;
-    const last = level === 'localidad' ? this.cityZoom + HOMES_FROM - 0.1 : Infinity;
-    const fit = this.map.cameraForBounds(bounds, { padding: 40 })?.zoom ?? next;
-    this.map.easeTo({ center: bounds.getCenter(), zoom: Math.min(last, Math.max(fit, next)) });
+    if (level === 'localidad') this.easeTo(bounds, BARRIOS_FROM + 0.1, HOMES_FROM - 0.1);
+    else this.easeTo(bounds, HOMES_FROM + 0.1, Infinity);
+  }
+
+  private boundsOf(
+    areas: { level: (typeof LEVELS)[number]; code: string }[],
+  ): maplibregl.LngLatBounds | null {
+    const bounds = new maplibregl.LngLatBounds();
+    for (const { level, code } of areas) {
+      const feature = this.content?.zones[level].features.find((f) => f.properties.code === code);
+      if (!feature) continue;
+      const { geometry } = feature;
+      const rings =
+        geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat();
+      for (const ring of rings) for (const [x = 0, y = 0] of ring) bounds.extend([x, y]);
+    }
+    return bounds.isEmpty() ? null : bounds;
+  }
+
+  /** Centres the bounds, no further out or in than these levels over the city view. */
+  private easeTo(bounds: maplibregl.LngLatBounds, least: number, most: number): void {
+    const padding = { top: 40, bottom: 100, left: 40, right: 40 }; // clear of the legend
+    const fit = this.map.cameraForBounds(bounds, { padding });
+    const zoom = Math.min(
+      this.cityZoom + most,
+      Math.max(this.cityZoom + least, fit?.zoom ?? this.cityZoom),
+    );
+    this.map.easeTo({ center: fit?.center ?? bounds.getCenter(), zoom });
   }
 }
 

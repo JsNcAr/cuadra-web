@@ -79,16 +79,23 @@ button:focus-visible {
   font-size: var(--size-title);
 }
 
-/* The map page: the map fills what the bar leaves, panels float at its edges. */
-.stage {
-  position: relative;
+/* The map page: the panel beside the map; panels of the map float over it. */
+.work {
+  display: flex;
   flex: 1;
   min-height: 0;
 }
 
-.stage > [role='status']:first-child,
-.stage > [role='alert']:first-child {
+.work > [role='status'],
+.work > [role='alert'] {
   margin: var(--space-4);
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* A height, not a position: the map library sets its own position. */
@@ -163,7 +170,8 @@ button:focus-visible {
 .legend {
   bottom: var(--space-3);
   left: var(--space-3);
-  max-width: calc(100% - 4 * var(--space-6));
+  /* Short of the attribution line, which shares the bottom edge. */
+  max-width: calc(100% - var(--size-attribution));
 }
 
 .legend p {
@@ -225,29 +233,6 @@ button:focus-visible {
   width: var(--space-6);
   height: var(--space-3);
   border: 1px solid var(--color-line);
-}
-
-@media (max-width: 800px) {
-  .bar {
-    gap: var(--space-2);
-    padding: 0 var(--space-2);
-  }
-
-  .where {
-    max-width: 35%;
-  }
-
-  /* Above the attribution line. */
-  /* Room for every third price only. */
-  .scale li:not(:nth-child(3n + 2)) .limit {
-    visibility: hidden;
-  }
-
-  .legend {
-    right: calc(var(--size-bar) + var(--space-2));
-    bottom: calc(var(--space-6) + var(--space-3));
-    max-width: calc(100% - var(--size-bar) - 2 * var(--space-4));
-  }
 }
 
 /* Labels and cards over the map (map/labels/). Positions are set by script. */
@@ -360,4 +345,326 @@ button:focus-visible {
 .stage:fullscreen .options,
 .stage:fullscreen .where {
   display: none;
+}
+
+/* Search box in the bar, with what it offers below it. */
+.bar-slot {
+  flex: 0 1 var(--size-search);
+  order: -1;
+  margin-right: auto;
+}
+
+.brand {
+  order: -2;
+  margin-right: 0;
+}
+
+.search {
+  position: relative;
+}
+
+.search input {
+  width: 100%;
+}
+
+input,
+select {
+  min-height: var(--size-target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+input[type='checkbox'] {
+  min-height: 0;
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+input[type='range'] {
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+.list ul:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.search [role='listbox'] {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.search [role='option'] {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.search [aria-selected='true'] {
+  background: var(--color-canvas);
+}
+
+/* The panel of filters and list. */
+.sidebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--size-sidebar);
+  min-height: 0;
+  border-right: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.collapse {
+  position: absolute;
+  z-index: 2;
+  top: 45%;
+  left: 100%;
+  min-width: var(--space-6);
+  padding: 0;
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
+}
+
+.sidebar[data-open='false'] {
+  width: 0;
+  border: 0;
+}
+
+.sidebar[data-open='false'] > :not(.collapse) {
+  display: none;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.aside {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--color-muted);
+}
+
+.tabs {
+  padding: 0 var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.tabs .button {
+  flex: 1;
+}
+
+.sheet-buttons,
+.zone-tab {
+  display: none;
+}
+
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3);
+}
+
+.tags,
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border: 0;
+}
+
+legend,
+summary {
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.filters .choice {
+  flex-wrap: wrap;
+}
+
+.histogram {
+  display: block;
+  width: 100%;
+  height: calc(var(--space-6) * 2);
+  fill: var(--color-muted);
+}
+
+.histogram .over {
+  fill: var(--color-line);
+}
+
+.bounds {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.bounds input {
+  width: 100%;
+}
+
+.bounds label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-6);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.list ul {
+  flex: 1;
+  overflow: auto;
+}
+
+.list li {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.list li span {
+  color: var(--color-muted);
+}
+
+.button:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+/* A phone: the map, with the panel as a sheet of three heights under it. */
+@media (max-width: 800px) {
+  .bar {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .bar-slot {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
+  .work {
+    flex-direction: column-reverse;
+  }
+
+  .sidebar,
+  .sidebar[data-open='false'] {
+    width: auto;
+    border: 0;
+    border-top: 2px solid var(--color-ink);
+  }
+
+  .sidebar[data-size='half'] {
+    height: 50%;
+  }
+
+  .sidebar[data-size='full'] {
+    height: 100%;
+  }
+
+  .sidebar[data-size='full'] ~ .stage {
+    display: none;
+  }
+
+  .sidebar[data-size='closed'] > :not(.count) {
+    display: none;
+  }
+
+  .collapse {
+    display: none;
+  }
+
+  .sidebar[data-open='false'] > :not(.collapse) {
+    display: flex;
+  }
+
+  .sheet-buttons {
+    display: flex;
+    margin-left: auto;
+  }
+
+  .zone-tab {
+    display: inline-flex;
+  }
+
+  .where {
+    max-width: 35%;
+  }
+
+  /* Above the attribution line. */
+  /* Room for every third price only. */
+  .scale li:not(:nth-child(3n + 2)) .limit {
+    visibility: hidden;
+  }
+
+  .legend {
+    right: calc(var(--size-bar) + var(--space-2));
+    bottom: calc(var(--space-6) + var(--space-3));
+    max-width: calc(100% - var(--size-bar) - 2 * var(--space-4));
+  }
+
+  /* With the sheet open the map is short: keep only what reads it. */
+  .sidebar:not([data-size='closed']) ~ .stage :is(.options, .where, .legend p span) {
+    display: none;
+  }
 }

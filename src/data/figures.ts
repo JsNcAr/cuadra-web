@@ -1,8 +1,4 @@
-/**
- * Figures per zone from a map file, with the rules of the release
- * (cuadra-api, docs/MAP_FILE.md): active, unflagged adverts with a price and an
- * area; one value per home, the median of its adverts; then the median of homes.
- */
+/** The shape of a map file and of the figures made from it (query.ts). */
 export type Operation = 'rent' | 'sale';
 export type Level = 'localidad' | 'barrio';
 
@@ -13,7 +9,17 @@ export interface MapFile {
   rows: number;
   localidades: [code: string, name: string][];
   barrios: [code: string, name: string][];
+  amenities?: string[];
   columns: {
+    lat?: (number | null)[];
+    lon?: (number | null)[];
+    bedrooms?: (number | null)[];
+    bathrooms?: (number | null)[];
+    parking?: (number | null)[];
+    stratum?: (number | null)[];
+    station_m?: (number | null)[];
+    amenities?: number[];
+    first_seen?: number[];
     group: number[];
     price: (number | null)[];
     admin_fee: (number | null)[];
@@ -42,57 +48,18 @@ export function median(values: number[]): number {
   return sorted.length % 2 ? high : ((sorted[middle - 1] ?? high) + high) / 2;
 }
 
-type Homes = Map<number, { total: number[]; perM2: number[] }>;
-
-export function zoneFigures(file: MapFile): Figures {
-  if (file.format !== 1) throw new Error(`unknown map file format ${file.format}`);
-  const { columns: c } = file;
-  const zones = { localidad: new Map<number, Homes>(), barrio: new Map<number, Homes>() };
-
-  for (let i = 0; i < file.rows; i++) {
-    const price = c.price[i];
-    const area = c.area[i];
-    if (!c.active[i] || c.flagged[i] || !price || !area) continue;
-    const fee = file.operation === 'rent' ? (c.admin_fee[i] ?? 0) : 0;
-    // Adverts of one home share a group above 0; the others are their own home.
-    const group = c.group[i] ?? 0;
-    const home = group > 0 ? group : -1 - i;
-    for (const level of ['localidad', 'barrio'] as const) {
-      const zone = c[level][i];
-      if (zone === null || zone === undefined) continue;
-      let homes = zones[level].get(zone);
-      if (!homes)
-        zones[level].set(zone, (homes = new Map<number, { total: number[]; perM2: number[] }>()));
-      let values = homes.get(home);
-      if (!values) homes.set(home, (values = { total: [], perM2: [] }));
-      values.total.push(price + fee);
-      values.perM2.push(price / area);
-    }
-  }
-
-  const summarise = (found: Map<number, Homes>, names: [string, string][]) =>
-    Object.fromEntries(
-      [...found].map(([zone, homes]) => {
-        const all = [...homes.values()];
-        const figures: ZoneFigures = {
-          homes: all.length,
-          total: Math.round(median(all.map((h) => median(h.total)))),
-          perM2: Math.round(median(all.map((h) => median(h.perM2)))),
-        };
-        return [names[zone]?.[0] ?? '', figures];
-      }),
-    );
-
-  return {
-    localidad: summarise(zones.localidad, file.localidades),
-    barrio: summarise(zones.barrio, file.barrios),
-  };
+/** The values that split a list into steps holding about as many each. */
+function quantiles(values: number[], steps: number): number[] {
+  const sorted = [...values].sort((a, b) => a - b);
+  return Array.from(
+    { length: steps - 1 },
+    (_, i) => sorted[Math.floor(((i + 1) / steps) * (sorted.length - 1))] ?? 0,
+  );
 }
 
 /**
- * The limits between colour steps: quantiles of the barrios with enough homes,
- * so each colour holds about as many of them. One set for both levels, so a
- * colour always means the same.
+ * Price limits between colour steps, from the barrios with enough homes. One set
+ * for both levels and any filter, so a colour always means the same price.
  */
 export function limits(
   figures: Figures,
@@ -100,14 +67,24 @@ export function limits(
   minimum: number,
   steps: number,
 ): number[] {
-  const values = Object.values(figures.barrio)
-    .filter((z) => z.homes >= minimum)
-    .map((z) => z[metric])
-    .sort((a, b) => a - b);
-  return Array.from(
-    { length: steps - 1 },
-    (_, i) => values[Math.floor(((i + 1) / steps) * (values.length - 1))] ?? 0,
+  return quantiles(
+    Object.values(figures.barrio)
+      .filter((z) => z.homes >= minimum)
+      .map((z) => z[metric]),
+    steps,
   );
+}
+
+/**
+ * Limits for colouring by how many homes fit a budget, one set per level, as a
+ * localidad holds many times what a barrio does. Each limit is above the last.
+ */
+export function countLimits(zones: Record<string, ZoneFigures>, steps: number): number[] {
+  let last = 0;
+  return quantiles(
+    Object.values(zones).map((z) => z.homes),
+    steps,
+  ).map((limit) => (last = Math.max(limit, last + 1)));
 }
 
 /** From 0, the colour step of a value. */

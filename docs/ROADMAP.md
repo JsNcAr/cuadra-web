@@ -68,6 +68,8 @@ NWR-16 in Chrome and Firefox.
 **Exit:** one test per filter, a copied address opens the same view, and a
 filter change keeps the position.
 
+Left for W4: opening a home from the list, and pasting a portal link (WR-14).
+
 ### W4. Homes
 
 - Price labels and groups close up (WR-53).

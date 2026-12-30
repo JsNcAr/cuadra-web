@@ -10,6 +10,15 @@
   },
   "space": { "1": "4px", "2": "8px", "3": "12px", "4": "16px", "6": "24px" },
   "radius": { "1": "6px" },
-  "size": { "bar": "50px", "text": "14px", "title": "18px", "target": "36px", "step": "58px" },
+  "size": {
+    "bar": "50px",
+    "text": "14px",
+    "title": "18px",
+    "target": "36px",
+    "step": "58px",
+    "sidebar": "300px",
+    "search": "340px",
+    "attribution": "290px"
+  },
   "font": { "body": "system-ui, sans-serif" }
 }

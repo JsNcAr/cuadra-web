@@ -69,8 +69,11 @@ and API responses.
 Release files never change under their name, so they are cached for good.
 `latest.json` is always revalidated.
 
-**Worker.** It holds the map file as typed arrays. Each filter change returns
-counts and medians per zone and the matching homes. The page only draws.
+**Worker** (`data/worker.ts`, rules in `data/query.ts`). One per map file, kept
+while the page is open. It answers each filter change with the counts and medians
+per zone, the histogram and the match count, and each move with the homes in
+view. On the real rent data a filter change shows in under 0.4 s. The page only
+draws.
 
 **State.** The address holds filters, order, map position, language and the open
 zone or home. React state holds the rest. There is no state library.

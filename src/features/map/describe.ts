@@ -11,27 +11,32 @@ export const SOLID = 30;
 export function describe(
   area: { level: Level; code: string },
   figures: Figures,
-  choice: { metric: 'total' | 'perM2'; operation: Operation; minimum: number },
+  choice: { metric: 'total' | 'perM2'; operation: Operation; minimum: number; fit: boolean },
   text: Messages['map'],
   language: Language,
 ): { price: string; homes: string } {
   const zone = figures[area.level][area.code];
   const homes = zone?.homes ?? 0;
-  let price = text.noPrice;
-  if (zone && homes >= choice.minimum) {
+  // With a budget, what matters is how many fit.
+  let price = choice.fit ? '' : text.noPrice;
+  if (!choice.fit && zone && homes >= choice.minimum) {
     const unit =
       choice.metric === 'perM2' ? '/m²' : choice.operation === 'rent' ? text.perMonth : '';
     const about = homes < SOLID ? '≈ ' : '';
     price = `${about}${shortMoney(zone[choice.metric], language)}${unit}`;
   }
-  return { price, homes: `${count(homes, language)} ${homes === 1 ? text.home : text.homes}` };
+  return { price, homes: homesText(homes, text, language) };
 }
+
+const homesText = (homes: number, text: Messages['map'], language: Language) =>
+  `${count(homes, language)} ${homes === 1 ? text.home : text.homes}`;
 
 /** What is written on each area: its name, how many homes and, if enough, the price. */
 export function captions(
   zones: Record<Level, Zones>,
   figures: Figures,
-  choice: { metric: 'total' | 'perM2'; minimum: number },
+  choice: { metric: 'total' | 'perM2'; minimum: number; fit: boolean },
+  text: Messages['map'],
   language: Language,
 ): Captions {
   const level = (name: Level) =>
@@ -41,12 +46,18 @@ export function captions(
         const homes = zone?.homes ?? 0;
         const about = homes < SOLID ? '≈ ' : '';
         const price =
-          zone && homes >= choice.minimum
+          !choice.fit && zone && homes >= choice.minimum
             ? `${about}${shortMoney(zone[choice.metric], language)}`
             : null;
         return [
           code,
-          { name: zoneName(name, code, raw), homes, count: count(homes, language), price },
+          {
+            name: zoneName(name, code, raw),
+            homes,
+            count: count(homes, language),
+            price,
+            card: price ?? homesText(homes, text, language),
+          },
         ];
       }),
     );

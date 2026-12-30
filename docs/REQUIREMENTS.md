@@ -28,7 +28,7 @@ browser, over a map file in each release (API FR-51).
 | WR-01 | Switch between rent and sale; rent is the default | Must | A first visit shows rentals | |
 | WR-02 | Filter rentals by monthly cost, rent plus admin fee, and say when an advert states no fee | Must | No result exceeds the budget | FR-51 |
 | WR-03 | Filter sales by price | Must | No result is outside the range | FR-51 |
-| WR-04 | Filter by barrio or localidad, found by typing its name | Must | Typing part of a name offers it | FR-51 |
+| WR-04 | Filter by barrio or localidad, found by typing its name | Must | Typing part of a name offers it, and choosing it moves the map there | FR-51 |
 | WR-05 | Filter by area, minimum bedrooms, bathrooms, parking and stratum | Must | One test per filter | FR-51 |
 | WR-06 | Choose several barrios at once | Should | Results are the union | FR-51 |
 | WR-07 | Filter by distance to TransMilenio | Should | Known points give known results | FR-51 |
@@ -64,7 +64,7 @@ browser, over a map file in each release (API FR-51).
 | WR-54 | A nine-step colour scale, shown as one bar, from blue through green, yellow and orange to red, with a blue-to-red scale the user can choose instead; each range is written in the legend and the value shown on hover | Must | Neighbouring steps, as blended on the see-through map, pass colour difference checks with and without colour blindness |
 | WR-31 | Show areas with fewer than 10 homes as "not enough data" in price colouring, never as cheap, and mark figures from 10 to 29 homes as approximate | Must | A blank area has its own pattern and legend entry; approximate figures carry a ≈ explained in the legend |
 | WR-55 | A calm vector base map of Bogotá, with streets, parks and names visible through see-through area colours | Must | Streets and parks can be followed under every colour at every zoom level |
-| WR-56 | Change filters without reloading the map or losing the position | Must | The view stays after a filter change |
+| WR-56 | Change filters without reloading the map or losing the position | Must | The view stays after a filter change, except choosing a place |
 | WR-57 | Offer a full screen view that keeps the legend | Should | The map fills the screen and Escape leaves it |
 | WR-58 | Three zoom levels: localidades up to about 3 times the city view, barrios up to about 9 times, then homes | Must | Each level appears in its range |
 | WR-59 | Label each area with what fits, in this order: count, name, price. Text may shrink and long names be shortened | Must | No label covers another; the count is on its own area |
@@ -101,7 +101,7 @@ browser, over a map file in each release (API FR-51).
 | NWR-10 | Loading, empty, error, rate limited and removed listing each have their own message | Must | Each state is tested |
 | NWR-11 | Nothing assumes a host: the API address and file address are settings | Must | It runs locally against a local API |
 | NWR-12 | Each page has its own title, description and preview image | Should | Shared links show them |
-| NWR-13 | Lint, type check and tests pass in CI | Must | Branch protection |
+| NWR-13 | Lint, type check and tests pass in CI | Must | CI passes on `main` |
 | NWR-14 | The base map appears first and every slow part says it is loading, then succeeds or says it failed | Must | With a slow or failing network, nothing loads forever |
 | NWR-15 | The map file for one operation is at most 1.5 MB compressed | Should | Size check on each release |
 | NWR-16 | The map moves smoothly: at least 30 frames a second while zooming or dragging, and fully redrawn within 200 ms of stopping | Must | Measured in Chrome and Firefox at 1280x720 and 1920x1080 on the maintainer's computer |

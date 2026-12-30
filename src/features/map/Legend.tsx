@@ -1,5 +1,4 @@
 import type { Release } from '../../data/release';
-import { shortMoney } from '../../i18n/format';
 import { useLanguage, useMessages } from '../../i18n/messages';
 
 interface Props {
@@ -8,6 +7,12 @@ interface Props {
   limits: number[];
   colors: readonly string[];
   release: Release;
+  /** What a mark in the labels means, if any is in use. */
+  note: string | null;
+  /** How a limit is written: money, or a number of homes. */
+  write: (value: number) => string;
+  /** What the hatching means. */
+  hatched: string;
 }
 
 /** Colour swatches are SVG, because inline styles are not allowed. */
@@ -23,10 +28,9 @@ function Swatch({ color }: { color?: string | undefined }) {
   );
 }
 
-export function Legend({ title, limits, colors, release }: Props) {
+export function Legend({ title, limits, colors, release, note, write, hatched }: Props) {
   const text = useMessages().map;
   const language = useLanguage();
-  const money = (value: number | undefined) => shortMoney(value ?? 0, language);
   const date = release.date.toLocaleDateString(language === 'es' ? 'es-CO' : 'en-US', {
     dateStyle: 'long',
     timeZone: 'America/Bogota',
@@ -35,7 +39,7 @@ export function Legend({ title, limits, colors, release }: Props) {
   return (
     <section className="panel legend" aria-label={title}>
       <p>
-        <strong>{title}</strong> <span>{text.approximateNote}</span>{' '}
+        <strong>{title}</strong> {note && <span>{note}</span>}{' '}
         <span>
           {text.dataFrom} {date}
         </span>
@@ -48,14 +52,14 @@ export function Legend({ title, limits, colors, release }: Props) {
             return (
               <li key={color}>
                 <Swatch color={color} />
-                {limit !== undefined && <span className="limit">{money(limit)}</span>}
+                {limit !== undefined && <span className="limit">{write(limit)}</span>}
               </li>
             );
           })}
         </ol>
         <p className="few">
           <Swatch />
-          {text.tooFew(release.minimum)}
+          {hatched}
         </p>
       </div>
     </section>

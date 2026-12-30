@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OperationSwitch } from '../features/map/OperationSwitch';
 import { inLanguage, LanguageContext, messages, type Language } from '../i18n/messages';
@@ -9,6 +9,8 @@ export function Layout({ language }: { language: Language }) {
   const text = messages[language];
   const other: Language = language === 'es' ? 'en' : 'es';
   const onMap = inLanguage(pathname, 'es') === '/';
+  // The map page puts its search box in the bar.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -23,13 +25,14 @@ export function Layout({ language }: { language: Language }) {
             Cuadra
           </Link>
           {onMap && <OperationSwitch />}
+          {onMap && <div className="bar-slot" ref={setSlot} />}
           <Link className="button" lang={other} to={inLanguage(pathname, other) + search}>
             {text.otherLanguage}
           </Link>
         </header>
-        <main className={onMap ? 'stage' : 'content'}>
+        <main className={onMap ? 'work' : 'content'}>
           <SettingsGate>
-            <Outlet />
+            <Outlet context={slot} />
           </SettingsGate>
         </main>
       </div>

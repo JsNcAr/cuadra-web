@@ -1,5 +1,9 @@
-import { limits, stepOf, zoneFigures, type MapFile } from './figures';
+import { limits, stepOf, type MapFile } from './figures';
+import { NO_FILTERS } from './filters';
+import { prepare, summarise } from './query';
 import { zoneName } from './names';
+
+const zoneFigures = (file: MapFile) => summarise(prepare(file), NO_FILTERS).figures;
 
 /** Five adverts: two of one home, one inactive, one flagged, one in the same barrio. */
 const file: MapFile = {
