@@ -44,20 +44,19 @@ export async function loadRelease(
   };
 }
 
-export async function loadZones(
+export async function loadZone(
   files: string,
   release: string,
+  level: 'localidad' | 'barrio',
   signal?: AbortSignal,
-): Promise<{ localidad: Zones; barrio: Zones }> {
-  const [localidad, barrio] = await Promise.all(
-    ['localidades', 'barrios'].map((n) =>
-      json<Zones>(`${files}/${release}/zones_${n}.geojson`, signal),
-    ),
-  );
-  if (!localidad || !barrio) throw new Error('zones are missing');
+): Promise<Zones> {
+  const file = level === 'localidad' ? 'localidades' : 'barrios';
+  const zones = await json<Zones>(`${files}/${release}/zones_${file}.geojson`, signal);
   // Sumapaz is rural and far south of the city.
-  localidad.features = localidad.features.filter((f) => f.properties.code !== '20');
-  return { localidad, barrio };
+  if (level === 'localidad') {
+    zones.features = zones.features.filter((f) => f.properties.code !== '20');
+  }
+  return zones;
 }
 
 export interface Advert {

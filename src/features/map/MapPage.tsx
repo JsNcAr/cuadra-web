@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useOutletContext } from 'react-router';
 import { useSettings } from '../../app/settingsContext';
@@ -64,11 +64,43 @@ export function MapPage() {
   const [baseFailed, setBaseFailed] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [marker, setMarker] = useState<{ longitude: number; latitude: number } | null>(null);
+  const [barriosRequested, setBarriosRequested] = useState(false);
 
-  const { file, release, zones, base, summary, places, failed, retry } = useData(
-    operation,
-    filters,
-  );
+  const hasBarrioPlace =
+    filters.places.some((id) => !id.startsWith('l')) ||
+    (focus?.places.some((id) => !id.startsWith('l')) ?? false);
+  const needBarrios = barriosRequested || view !== 'localidad' || hasBarrioPlace;
+
+  const {
+    file,
+    release,
+    zones,
+    base,
+    summary,
+    places,
+    failed,
+    retry,
+    barriosFailed,
+    retryBarrios,
+  } = useData(operation, filters, { barrios: needBarrios });
+
+  // Prefetch barrio outlines during idle time after the city view is ready.
+  useEffect(() => {
+    if (needBarrios || !zones?.localidad || !summary) return;
+    const start = () => {
+      setBarriosRequested(true);
+    };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(start, { timeout: 2000 });
+      return () => {
+        cancelIdleCallback(id);
+      };
+    }
+    const id = window.setTimeout(start, 1500);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [needBarrios, zones?.localidad, summary]);
   const colors = SCALES[scale];
   const points = usePoints(file, filters, view === 'homes');
   const homes = useMemo(
@@ -140,7 +172,7 @@ export function MapPage() {
   };
 
   const nameOf = (area: Area) => {
-    const found = zones?.[area.level].features.find((f) => f.properties.code === area.code);
+    const found = zones?.[area.level]?.features.find((f) => f.properties.code === area.code);
     return found ? zoneName(area.level, area.code, found.properties.name) : null;
   };
   const figuresOf = (area: Area) =>
@@ -292,6 +324,9 @@ export function MapPage() {
                 if (size === 'closed') setSize('half');
                 return true;
               }}
+              needBarrios={() => {
+                setBarriosRequested(true);
+              }}
               baseFailed={() => {
                 setBaseFailed(true);
               }}
@@ -358,13 +393,21 @@ export function MapPage() {
             {text.baseFailed}
           </p>
         )}
+        {barriosFailed && view !== 'localidad' && (
+          <div role="status" className="panel notice">
+            <p>{text.barriosFailed}</p>
+            <button type="button" className="button" onClick={retryBarrios}>
+              {messages.retry}
+            </button>
+          </div>
+        )}
         {release && between && (
           <Legend
             title={fit ? text.fitTitle : price}
             limits={between[level]}
             colors={colors}
             release={release}
-            note={fit ? null : text.approximateNote}
+            note={fit ? null : text.approximateNote(release.minimum)}
             write={(value) => (fit ? count(value, language) : shortMoney(value, language))}
             hatched={fit ? text.none : text.tooFew(release.minimum)}
           />

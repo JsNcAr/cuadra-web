@@ -49,7 +49,7 @@ export interface Caption {
 export type Captions = Record<(typeof LEVELS)[number], Record<string, Caption>>;
 
 export interface Content {
-  zones: Record<(typeof LEVELS)[number], Zones>;
+  zones: { localidad: Zones; barrio: Zones | null };
   steps: Steps;
   captions: Captions;
   colors: readonly string[];
@@ -79,7 +79,31 @@ export interface PriceMapEvents extends HomeEvents {
   /** An area was clicked. True when the page takes it, so the map stays put. */
   picked: (area: { level: 'localidad' | 'barrio'; code: string }) => boolean;
   hover: (area: { level: 'localidad' | 'barrio'; code: string } | null) => void;
+  /** Called before zooming or focusing into barrios, so outlines can start loading. */
+  needBarrios?: () => void;
   baseFailed: () => void;
+}
+
+function sameSteps(a: Record<string, number>, b: Record<string, number>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+}
+
+function sameCaptions(a: Record<string, Caption>, b: Record<string, Caption>): boolean {
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  return keys.every((key) => {
+    const x = a[key];
+    const y = b[key];
+    if (!x || !y) return false;
+    return (
+      x.name === y.name &&
+      x.homes === y.homes &&
+      x.count === y.count &&
+      x.price === y.price &&
+      x.card === y.card
+    );
+  });
 }
 
 /** Diagonal grey lines: "not enough data", never a colour of the scale. */
@@ -103,6 +127,20 @@ export class PriceMap {
   private areas: Record<(typeof LEVELS)[number], Area[]> = { localidad: [], barrio: [] };
   /** Shapes outlive changes of figures: their masks are costly to make. */
   private readonly shapes = new Map<Zones, Shape[]>();
+  /** Last painted data per level, so arriving barrios do not re-send localidades. */
+  private readonly painted: Partial<
+    Record<
+      (typeof LEVELS)[number],
+      {
+        zones: Zones;
+        steps: Record<string, number>;
+        colors: readonly string[];
+        captions: Record<string, Caption>;
+      }
+    >
+  > = {};
+  private localidadLimited: boolean | null = null;
+  private pendingFocus: string[] | null = null;
   private readonly overlay: Overlay;
   private readonly layout: Layout;
   /** The view of the labels on screen; null when they must be placed anew. */
@@ -202,8 +240,12 @@ export class PriceMap {
     this.content = content;
     await this.loaded;
     this.paint();
-    for (const level of LEVELS) this.areas[level] = this.areasOf(level);
     this.redraw();
+    if (this.pendingFocus && content.zones.barrio) {
+      const places = this.pendingFocus;
+      this.pendingFocus = null;
+      void this.focus(places);
+    }
   }
 
   async showHomes(homes: Home[]): Promise<void> {
@@ -237,8 +279,8 @@ export class PriceMap {
   }
 
   private areasOf(level: (typeof LEVELS)[number]): Area[] {
-    if (!this.content) return [];
-    const zones = this.content.zones[level];
+    const zones = this.content?.zones[level];
+    if (!this.content || !zones) return [];
     let shapes = this.shapes.get(zones);
     if (!shapes) {
       shapes = zones.features.map(({ properties, geometry }) => {
@@ -480,23 +522,50 @@ export class PriceMap {
 
   private paint(): void {
     if (!this.content) return;
-    const { zones, steps, colors } = this.content;
+    const { zones, steps, colors, captions } = this.content;
     const color: maplibregl.ExpressionSpecification = [
       'to-color',
       ['at', ['get', 'step'], ['literal', [...colors]]],
     ];
     for (const level of LEVELS) {
-      const features = zones[level].features.map((feature) => ({
-        ...feature,
-        properties: {
-          code: feature.properties.code,
-          step: steps[level][feature.properties.code] ?? -1,
-        },
-      }));
-      void this.map
-        .getSource<maplibregl.GeoJSONSource>(level)
-        ?.setData({ type: 'FeatureCollection', features });
-      this.map.setPaintProperty(`${level}-fill`, 'fill-color', color);
+      const collection = zones[level];
+      if (!collection) continue;
+      const prev = this.painted[level];
+      const stepsChanged =
+        prev?.zones !== collection ||
+        prev.colors !== colors ||
+        !sameSteps(prev.steps, steps[level]);
+      if (stepsChanged) {
+        const features = collection.features.map((feature) => ({
+          ...feature,
+          properties: {
+            code: feature.properties.code,
+            step: steps[level][feature.properties.code] ?? -1,
+          },
+        }));
+        void this.map
+          .getSource<maplibregl.GeoJSONSource>(level)
+          ?.setData({ type: 'FeatureCollection', features });
+        this.map.setPaintProperty(`${level}-fill`, 'fill-color', color);
+      }
+      if (prev?.zones !== collection || !sameCaptions(prev.captions, captions[level])) {
+        this.areas[level] = this.areasOf(level);
+      }
+      this.painted[level] = {
+        zones: collection,
+        steps: steps[level],
+        colors,
+        captions: captions[level],
+      };
+    }
+    // Keep localidad fills visible past the barrio threshold until barrios arrive.
+    const hasBarrios = zones.barrio !== null;
+    if (this.localidadLimited !== hasBarrios) {
+      this.localidadLimited = hasBarrios;
+      const maxZoom = hasBarrios ? this.cityZoom + BARRIOS_FROM : MAX_ZOOM + 1;
+      for (const id of ['localidad-fill', 'localidad-few']) {
+        this.map.setLayerZoomRange(id, 0, maxZoom);
+      }
     }
   }
 
@@ -506,6 +575,13 @@ export class PriceMap {
    */
   async focus(places: string[]): Promise<void> {
     await this.loaded;
+    const needsBarrio = places.some((id) => !id.startsWith('l'));
+    if (!this.content || (needsBarrio && !this.content.zones.barrio)) {
+      this.pendingFocus = places;
+      if (needsBarrio) this.events.needBarrios?.();
+      return;
+    }
+    this.pendingFocus = null;
     const bounds = this.boundsOf(
       places.map((id) =>
         id.startsWith('l')
@@ -518,6 +594,7 @@ export class PriceMap {
   }
 
   private zoomTo(level: (typeof LEVELS)[number], code: string): void {
+    if (level === 'localidad') this.events.needBarrios?.();
     const bounds = this.boundsOf([{ level, code }]);
     if (!bounds) return;
     // Far enough in to reach the next level, and for a localidad no further:
@@ -531,7 +608,7 @@ export class PriceMap {
   ): maplibregl.LngLatBounds | null {
     const bounds = new maplibregl.LngLatBounds();
     for (const { level, code } of areas) {
-      const feature = this.content?.zones[level].features.find((f) => f.properties.code === code);
+      const feature = this.content?.zones[level]?.features.find((f) => f.properties.code === code);
       if (!feature) continue;
       const { geometry } = feature;
       const rings =

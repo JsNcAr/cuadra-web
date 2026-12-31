@@ -19,7 +19,7 @@ export const es = {
     homes: 'Casas',
     tooFew: 'pocos datos',
     note: (minimum: number) =>
-      `Sin precio con menos de ${minimum} casas; ≈ es aproximado, con menos de 30.`,
+      `Sin precio con menos de ${minimum} casas; ≈ es aproximado, con menos de 15.`,
     filtered: 'Con los filtros del mapa.',
   },
   filters: {
@@ -189,7 +189,7 @@ export const es = {
     home: 'casa',
     homes: 'casas',
     noPrice: 'Pocos datos para un precio',
-    approximateNote: '≈ aproximado: de 10 a 29 casas.',
+    approximateNote: (minimum: number) => `≈ aproximado: de ${minimum} a 14 casas.`,
     dataFrom: 'Datos del',
     tooFew: (minimum: number) => `menos de ${minimum}`,
     levels: { localidad: 'Localidades', barrio: 'Barrios', homes: 'Casas' },
@@ -203,6 +203,7 @@ export const es = {
     loading: 'Cargando precios…',
     failed: 'No pudimos cargar los precios.',
     baseFailed: 'No pudimos cargar el mapa de calles.',
+    barriosFailed: 'No pudimos cargar los límites de los barrios.',
     noWebgl: 'Este navegador no puede dibujar el mapa (necesita WebGL).',
   },
   notFound: { heading: 'Página no encontrada', back: 'Ir al inicio' },

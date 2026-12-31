@@ -62,6 +62,9 @@ export default function MapView({
           hover: (area) => {
             latest.current.hover(area);
           },
+          needBarrios: () => {
+            latest.current.needBarrios?.();
+          },
           baseFailed: () => {
             latest.current.baseFailed();
           },

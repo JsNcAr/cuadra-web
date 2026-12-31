@@ -5,9 +5,14 @@ import { askList, askPlaces, askPoints, askSummary } from '../../data/client';
 import type { Operation } from '../../data/figures';
 import { NO_FILTERS, type Filters } from '../../data/filters';
 import type { Bounds, Order } from '../../data/query';
-import { loadCurrent, loadRelease, loadZones } from '../../data/release';
+import { loadCurrent, loadRelease, loadZone } from '../../data/release';
 
-export function useData(operation: Operation, filters: Filters) {
+export function useData(
+  operation: Operation,
+  filters: Filters,
+  options: { zones?: boolean; barrios?: boolean } = {},
+) {
+  const { zones: wantZones = true, barrios: wantBarrios = false } = options;
   const { filesUrl } = useSettings();
   // Release files never change under their name; only which one is current does.
   const current = useQuery({
@@ -22,10 +27,16 @@ export function useData(operation: Operation, filters: Filters) {
     enabled: !!name,
     staleTime: Infinity,
   });
-  const zones = useQuery({
-    queryKey: ['zones', name],
-    queryFn: ({ signal }) => loadZones(filesUrl, name ?? '', signal),
-    enabled: !!name,
+  const localidades = useQuery({
+    queryKey: ['zones', name, 'localidad'],
+    queryFn: ({ signal }) => loadZone(filesUrl, name ?? '', 'localidad', signal),
+    enabled: !!name && wantZones,
+    staleTime: Infinity,
+  });
+  const barrios = useQuery({
+    queryKey: ['zones', name, 'barrio'],
+    queryFn: ({ signal }) => loadZone(filesUrl, name ?? '', 'barrio', signal),
+    enabled: !!name && wantZones && wantBarrios,
     staleTime: Infinity,
   });
   // Unfiltered: the colour ranges come from here and stay under any filter.
@@ -50,17 +61,24 @@ export function useData(operation: Operation, filters: Filters) {
     staleTime: Infinity,
   });
 
-  const queries = [current, release, zones, base, found, places];
+  // Barrio outlines fail separately so the city map keeps working.
+  const queries = [current, release, ...(wantZones ? [localidades] : []), base, found, places];
   return {
     file,
     release: release.data,
-    zones: zones.data,
+    zones: localidades.data
+      ? { localidad: localidades.data, barrio: barrios.data ?? null }
+      : undefined,
     base: base.data,
     summary: found.data,
     places: places.data,
     failed: queries.some((q) => q.isError),
     retry: () => {
       for (const query of queries) if (query.isError) void query.refetch();
+    },
+    barriosFailed: barrios.isError,
+    retryBarrios: () => {
+      void barrios.refetch();
     },
   };
 }

@@ -6,7 +6,7 @@ import { count, shortMoney } from '../../i18n/format';
 import type { Language, Messages } from '../../i18n/messages';
 
 /** From this many homes a median is solid; below, it is marked as approximate. */
-export const SOLID = 30;
+export const SOLID = 15;
 
 export function describe(
   area: { level: Level; code: string },
@@ -33,15 +33,17 @@ const homesText = (homes: number, text: Messages['map'], language: Language) =>
 
 /** What is written on each area: its name, how many homes and, if enough, the price. */
 export function captions(
-  zones: Record<Level, Zones>,
+  zones: { localidad: Zones; barrio: Zones | null },
   figures: Figures,
   choice: { metric: 'total' | 'perM2'; minimum: number; fit: boolean },
   text: Messages['map'],
   language: Language,
 ): Captions {
-  const level = (name: Level) =>
-    Object.fromEntries(
-      zones[name].features.map(({ properties: { code, name: raw } }) => {
+  const level = (name: Level) => {
+    const collection = zones[name];
+    if (!collection) return {};
+    return Object.fromEntries(
+      collection.features.map(({ properties: { code, name: raw } }) => {
         const zone = figures[name][code];
         const homes = zone?.homes ?? 0;
         const about = homes < SOLID ? '≈ ' : '';
@@ -61,5 +63,6 @@ export function captions(
         ];
       }),
     );
+  };
   return { localidad: level('localidad'), barrio: level('barrio') };
 }

@@ -64,7 +64,7 @@ rental yield and trends.
 |---|---|
 | Data is released monthly | Some adverts will be gone; every page shows the data's date |
 | Photos and contacts are never published | Details and a link to the portal instead |
-| Figures need 10 properties, and are approximate below 30 | Some barrios are blank or marked ≈ on the map; the page says why |
+| Figures need 5 properties, and are approximate below 15 | Some barrios are blank or marked ≈ on the map; the page says why |
 | History began 2026-12-27 | Trends stay empty for some months |
 | Matching and flags are only partly checked | Figures and grouped adverts can be wrong, and the site says so |
 | The API allows 60 requests a minute | The map filters a release file in the browser |

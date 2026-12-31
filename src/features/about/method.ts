@@ -20,7 +20,7 @@ export const method: Record<'es' | 'en', { title: string; sections: Section[] }>
           'Cada casa cuenta una vez, aunque tenga varios avisos.',
           'En arriendo, el total mensual incluye la administración cuando el aviso la informa; cuando no, es solo el arriendo.',
           'El precio por m² es el precio, sin administración, dividido por el área.',
-          'Con menos de 10 casas no se muestra precio. De 10 a 29 se marca con ≈, porque es aproximado.',
+          'Con menos de 5 casas no se muestra precio. De 5 a 14 se marca con ≈, porque es aproximado.',
         ],
       },
       {
@@ -74,7 +74,7 @@ export const method: Record<'es' | 'en', { title: string; sections: Section[] }>
           'Each home counts once, even with several adverts.',
           'For rent, the monthly total includes the admin fee when the advert states it; otherwise it is the rent alone.',
           'Price per m² is the price, without the admin fee, divided by the area.',
-          'Under 10 homes no price is shown. From 10 to 29 it is marked ≈, as approximate.',
+          'Under 5 homes no price is shown. From 5 to 14 it is marked ≈, as approximate.',
         ],
       },
       {

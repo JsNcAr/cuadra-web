@@ -18,7 +18,7 @@ Rent and sale prices of apartments on a map, with a link to every advert.
 This is the website. The data collection and public API live in
 [cuadra-api](https://github.com/JsNcAr/cuadra-api).
 
-**Status:** feature complete for the first version; not yet deployed. See the
+**Status:** deployed for the first version. See the
 [roadmap](docs/ROADMAP.md).
 
 ## What you can do

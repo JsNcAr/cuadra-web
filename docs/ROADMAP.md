@@ -1,7 +1,7 @@
 # Roadmap: website
 
-Status: accepted, 2026-12-29. **B and W0 to W5 are done**; W6 (launch) has its
-checks done ([CHECKS.md](CHECKS.md)) and awaits deployment. Requirements are in
+Status: accepted, 2026-12-29. **B and W0 to W5 are done**; W6 (launch) is
+deployed, with checks recorded in [CHECKS.md](CHECKS.md). Requirements are in
 [REQUIREMENTS.md](REQUIREMENTS.md), the design in [UX.md](UX.md) and
 [ARCHITECTURE.md](ARCHITECTURE.md).
 

@@ -24,7 +24,9 @@ export function TablePage() {
     column: 'name',
     descending: false,
   });
-  const { release, summary, places, failed, retry } = useData(operation, filters);
+  const { release, summary, places, failed, retry } = useData(operation, filters, {
+    zones: false,
+  });
 
   const rows = useMemo(
     () =>

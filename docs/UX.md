@@ -52,7 +52,7 @@ From 1280 px:
 - **Where**: the level and the barrio under the centre.
 - **Options**: price total or per m², and which colour scale.
 - **Zoom**: in, out, whole city, full screen.
-- **Legend**: what the colours mean, the colour bar, "menos de 10", what "≈"
+- **Legend**: what the colours mean, the colour bar, "menos de 5", what "≈"
   and the dark number mean, the data's date **(new)** and attribution. One row,
   to leave the map its height.
 - Both panels collapse **(new)**. Menu links to the information pages sit in the
@@ -124,7 +124,7 @@ Localidades are separated by a thin dark line with a white edge, over the street
   sits under the streets, so streets and names stay readable.
 - As blended over streets and blocks, every pair of neighbouring steps passes a colour
   difference check, with normal vision and simulated colour blindness.
-- Fewer than 10 homes: grey hatching. From 10 to 29: the figure carries "≈".
+- Fewer than 5 homes: grey hatching. From 5 to 14: the figure carries "≈".
 - **Ranges (new):** fixed for each operation and price type, set from all barrios
   of the release, so a colour means the same at both levels and under any filter.
   The prototype recalculates them, so they shift as you zoom.
